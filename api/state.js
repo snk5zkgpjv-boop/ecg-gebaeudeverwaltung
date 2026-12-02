@@ -1,3 +1,4 @@
+import {portalPreferences} from '../lib/portal-preferences.js';
 import {financeBankAccount} from '../lib/finance-bank-account.js';
 import { personnel } from '../lib/personnel.js';
 import { members } from '../lib/members.js';
@@ -38,6 +39,7 @@ const clone = (value) => structuredClone(value || {});
 
 function visible(state, profile) {
   const output = clone(state);
+  delete output.portalPreferences;
   delete output.kitchenPhotos;
   // Transport metadata without potentially megabytes of inline issue photos.
   // The original images remain stored and can be requested individually
@@ -293,6 +295,7 @@ export default async function handler(req, res) {
   if(req.query?.bankAccount==='1')return financeBankAccount(req,res);
   if (!process.env.DATABASE_URL) return res.status(500).json({ error: 'DATABASE_URL fehlt' });
   const sql = neon(process.env.DATABASE_URL);
+  if(req.query?.portalPreferences==='1')return portalPreferences(req,res,sql);
   if (req.method === 'GET' && req.query?.issuePhoto != null) {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -445,6 +448,7 @@ export default async function handler(req, res) {
         return clean;
       });
 
+      next.portalPreferences = auth.state.portalPreferences || {};
       next.issuePlanning = auth.state.issuePlanning || {};
       const payload = JSON.stringify(next);
       const previousTimes = JSON.stringify(auth.state.timeEntries || []);

@@ -1,6 +1,25 @@
 # Projektstand – ECG Gebäudeverwaltungs-App
 
-Stand: 17.11.2026 (Kanonisches 18-Tabellen-Schema im PR #86; Produktionsfreigabe gesperrt).
+Stand: 02.12.2026 (Dokumentnavigation und persönliche Bereichsanordnung in Entwicklung; produktiver Hauptstand weiterhin #86).
+
+
+## Persönliche Bereichsreihenfolge und Favoriten – 02.12.2026
+
+Im lokalen Entwicklungszweig implementiert, noch nicht veröffentlicht: „Bereiche anordnen“ in „Meine Bereiche“. Die acht Hauptbereiche lassen sich am Griff per Pointer-Drag (Maus/Touch) oder mit beschrifteten Vor-/Zurück-Schaltflächen sortieren. Sterne markieren Favoriten; diese erscheinen zusätzlich oberhalb der vollständigen Bereichsliste. Alle Links behalten die vorhandene Berechtigungsfilterung. Unterbereiche bleiben in ihrer bisherigen Reihenfolge.
+
+Speicherung: Browser → `GET/PATCH /api/state?portalPreferences=1` → vorhandene PostgreSQL-JSONB-Zeile, eigener Eintrag unter `portalPreferences` je authentifiziertem Profil. Es werden ausschließlich Bereichskennungen, Favoriten und eine Versionsnummer gespeichert. Besitzer ausschließlich aus der geprüften Sitzung; Kontoheader-Abgleich und Versionsprüfung gegen parallele Änderungen. Keine neue Tabelle, Migration oder API-Datei. Der allgemeine State-Export entfernt diese privaten Einstellungen; allgemeine State-Uploads dürfen sie nicht ändern. Die bisherige Reihenfolge bleibt bei Ladefehlern nutzbar; bei Schreibfehlern wird auf den bestätigten Stand zurückgestellt und der Fehler angezeigt. Geräteübergreifende Anzeige erfolgt beim erneuten Öffnen der Übersicht, kein Echtzeit-Push.
+
+Prüfung: `npm test` vollständig erfolgreich (56/56 Testdateien), JavaScript-Syntaxprüfung und `git diff --check` erfolgreich. Neuer PostgreSQL-PGlite-Integrationstest mit echten Sitzungsfunktionen bestätigt Kontotrennung, Mitgliederzugriff, Konflikterkennung, Eingabeprüfung und Erhalt der Fachdaten. Browserregression für 390/1280 px vorbereitet (Favoriten, Reihenfolge, Neuladen, Maus-Drag und Schreibfehler); lokale Browserausführung weiterhin blockiert. Physischer iPhone-Touchtest offen. Veröffentlichung beider Änderungen nach erfolgreichen Prüfungen am 02.12.2026 ausdrücklich beauftragt. Noch keine produktiven Einstellungen oder Benutzerdaten verändert.
+
+
+## Rückwege aus Dokumenten – 02.12.2026
+
+Implementiert im separaten Korrekturzweig, noch nicht live: Gemeinsame Dokumentvorschau innerhalb der App mit dauerhaft sichtbarem Zurück-Knopf. Nutzungsvereinbarungen (gespeichert und nach Speicherung), bisherige Vereinbarungen, Raum-/Abnahmechecklisten, Ausleihscheine, Küchenunterlagen, Wochenstunden, Raum-QR-Bilder und Ablaufplan-Vorschau nutzen diesen Rückweg. Der darunterliegende Dialog einschließlich ungespeicherter Eingaben bleibt bestehen. Geräte-PDFs werden weiterhin über den geschützten bestehenden Endpunkt geladen, im Speicher als Blob eingebettet und beim Schließen freigegeben; kein zusätzlicher Speicher oder öffentlicher Dokumentzugang. Ladefehler behalten den Rückweg. Geschlossene Ladeansichten einer Vereinbarung werden durch verspätete Antworten nicht wieder geöffnet.
+
+Prüfungsumfang: Quellprüfung der Dokumentöffnungen und Bereichsnavigation; vorhandene Dialog-/Navigationsregressionen sowie neue Browserregression für 390/1280 px, bestehende Vereinbarung, Entwurfserhalt und PDF-Ladefehler. Lokaler Chromium-Start durch Laufzeitbeschränkung (socket: Operation not permitted) blockiert; Browsernachweis muss über GitHub CI erfolgen. Keine Prüfung mit echten Gemeindedaten oder physischem iPhone. Native iOS-PDF-Darstellung, Teilen und Druckdialog bleiben praktisch zu bestätigen. Dateidownloads und externe Herstellerlinks bleiben eigenständige Browser-/Systemaktionen. Keine Änderungen an Rollen, Datenbankschema oder gespeicherten Vereinbarungen.
+
+Tatsächlich geprüft: `npm test` vollständig erfolgreich, 55/55 Testdateien; `git diff --check` erfolgreich. Browserregression hinzugefügt, aber lokal nicht ausführbar. Die ursprüngliche Push-Freigabe wurde am 02.12.2026 ausdrücklich erteilt. Veröffentlichung und Browserprüfungen folgen; noch nicht live.
+
 
 ## Schema-Source-of-Truth und DDL-Entfernung – 17.11.2026
 

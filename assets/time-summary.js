@@ -67,7 +67,7 @@ function personalTimeExportHtml(monday=null,now=Date.now()){
 }
 function exportPersonalTimeWeeks(monday=null){
  if(state.currentRole==='technician')return;
- const html=personalTimeExportHtml(monday),w=window.open('','_blank');
+ const html=personalTimeExportHtml(monday),w=window.ecgOpenDocumentWindow();
  if(!w){alert('Bitte Pop-ups für den PDF-/Druckexport erlauben.');return;}
  w.document.open();w.document.write(html);w.document.close();w.focus();
 }

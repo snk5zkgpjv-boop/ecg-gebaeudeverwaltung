@@ -22,6 +22,7 @@ function client(){
    nodes.push(el);if(id)elements.set(id,el);
   }
   if(elements.has('eu-kind'))elements.get('eu-kind').value='private';
+  return {isConnected:true};
  }
  const state={currentRole:'admin',currentUserId:'u',users:[{id:'u',name:'Test-Hausmeister'}],rooms:[{id:'f',name:'Freizeitraum',floor:'DG'},{id:'u',name:'Speisesaal',floor:'UG'},{id:'e',name:'Gemeindesaal',floor:'EG'}],calendarEvents:[{id:'event1',title:'Testfeier',start:'2026-11-08T12:00:00+01:00',end:'2026-11-08T20:00:00+01:00'}]};
  const getNodes=sel=>sel==='.eu-room:checked'?nodes.filter(n=>n.className==='eu-room'&&n.checked):sel==='.eu-tasks'?nodes.filter(n=>n.className==='eu-tasks'):sel==='.eu-room,#eu-kitchen,#eu-toilets'?nodes.filter(n=>n.className==='eu-room'||['eu-kitchen','eu-toilets'].includes(n.id)):sel==='#eu-save,#eu-save-print'?nodes.filter(n=>['eu-save','eu-save-print'].includes(n.id)):[];

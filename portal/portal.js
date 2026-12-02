@@ -1,3 +1,4 @@
+import {setupPersonalLayout} from './personal-layout.js';
 const preview=new URLSearchParams(location.search).get('entwurf')==='1';
 const panels=[
  ['administration','Verwaltung','Kalender, Konten & Arbeitszeit','M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4','/?bereich=verwaltung'],
@@ -134,6 +135,7 @@ function show(user){
   labelTile(tile,key,title,description);
   document.querySelector('#tiles').append(tile);
  }
+ if(!preview)setupPersonalLayout(user);
  setupSections(user);
  if(!preview && available('outdoor',user))setupOutdoor(user);
 }

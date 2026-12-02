@@ -26,11 +26,11 @@ window.createEventAgreement=async eventId=>{
  if(!can('manageCalendar'))return;
  const ev=(state.calendarEvents||[]).find(e=>e.id===eventId);if(!ev||ev.cancelled)return;
  const owner=state.currentUserId,serial=++openSerial;
- closeModal();modal('<h2>Nutzungsvereinbarung</h2><p>Gespeicherten Entwurf laden …</p>');
+ closeModal();const loading=modal('<h2>Nutzungsvereinbarung</h2><p>Gespeicherten Entwurf laden …</p>');
  try{
   const response=await fetch('/api/state?eventUsage=1&eventId='+encodeURIComponent(eventId),{headers:await authHeaders()});
   const body=await response.json();if(!response.ok)throw new Error(body.error||'Entwurf konnte nicht geladen werden.');
-  if(serial!==openSerial||state.currentUserId!==owner||!can('manageCalendar'))return;
+  if(!loading.isConnected||serial!==openSerial||state.currentUserId!==owner||!can('manageCalendar'))return;
   const old=body.document,c=eventChecklistFor(eventId),a=old||c?.agreement||{},user=currentUser(),settings=state.eventDocumentSettings||{};
   const ids=old?.roomIds||c?.roomIds||[];
   const type=old?.eventType||(/hochzeit/i.test(ev.title)?'wedding':'private');
@@ -60,10 +60,11 @@ window.createEventAgreement=async eventId=>{
   document.getElementById('eu-save-print').onclick=()=>saveUsage(true);
   if(old)document.getElementById('eu-print-saved').onclick=()=>openPrint(old);
   document.getElementById('eu-legacy').onclick=()=>legacyAgreement(eventId);
- }catch(err){if(serial===openSerial&&state.currentUserId===owner){closeModal();modal(`<h2>Nutzungsvereinbarung</h2><p role="alert">${h(err.message)}</p><button class="btn" onclick="closeModal()">Schließen</button>`);}}
+ }catch(err){if(loading.isConnected&&serial===openSerial&&state.currentUserId===owner){closeModal();modal(`<h2>Nutzungsvereinbarung</h2><p role="alert">${h(err.message)}</p><button class="btn" onclick="closeModal()">Schließen</button>`);}}
 };
 function openPrint(doc,tab=null){
- const w=tab||window.open('','_blank');if(!w){alert('Bitte Pop-ups für die Druckansicht erlauben.');return;}
+ if(tab?.closed)return;
+ const w=tab||window.ecgOpenDocumentWindow();if(!w){alert('Bitte Pop-ups für die Druckansicht erlauben.');return;}
  w.document.open();w.document.write(usagePrintHtml(doc,new URL('/assets/ecg-letterhead.jpeg',location.origin).href));w.document.close();
 }
 async function saveUsage(print){
@@ -71,7 +72,7 @@ async function saveUsage(print){
  const raw=rawForm();if(!raw.roomIds.length||!raw.name||raw.fee===null||!raw.caretaker||!raw.cleaningLocation){document.getElementById('eu-status').textContent='Bitte Räume, Veranstalter, Nutzungsgebühr, Putzmittelstandort und Abnahmeverantwortlichen ausfüllen.';return;}
  const fingerprint=JSON.stringify(raw);
  if(draft.mutation?.fingerprint!==fingerprint)draft.mutation={fingerprint,id:crypto.randomUUID()};
- const current=draft,tab=print?window.open('','_blank'):null;
+ const current=draft,tab=print?window.ecgOpenDocumentWindow():null;
  if(print&&!tab){document.getElementById('eu-status').textContent='Bitte Pop-ups erlauben oder zuerst den Entwurf speichern.';return;}
  if(tab)tab.document.body.textContent='Vereinbarung wird gespeichert …';
  busy=true;for(const b of document.querySelectorAll('#eu-save,#eu-save-print'))b.disabled=true;
@@ -82,7 +83,7 @@ async function saveUsage(print){
   if(state.currentUserId!==current.owner||!can('manageCalendar')||draft!==current){tab?.close();return;}
   if(!body.ok||!body.document||body.document.eventId!==current.eventId)throw new Error('Serverbestätigung fehlt. Bitte erneut speichern.');
   current.expectedVersion=body.document.version;current.loaded=body.document;current.mutation=null;
-  document.getElementById('eu-status').textContent='Auf dem Server gespeichert. Beim erneuten Öffnen des Termins wieder verfügbar.';
+  const status=document.getElementById('eu-status');if(status)status.textContent='Auf dem Server gespeichert. Beim erneuten Öffnen des Termins wieder verfügbar.';
   if(print)openPrint(body.document,tab);
  }catch(err){tab?.close();if(draft===current&&state.currentUserId===current.owner){const status=document.getElementById('eu-status');if(status)status.textContent=err.message+' Der Entwurf bleibt in diesem geöffneten Formular erhalten.';}}
  finally{busy=false;for(const b of document.querySelectorAll('#eu-save,#eu-save-print'))b.disabled=false;}

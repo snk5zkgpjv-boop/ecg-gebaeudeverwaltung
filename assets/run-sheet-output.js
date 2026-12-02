@@ -26,7 +26,7 @@ export function printPage(m){
 }
 
 function showPreview(model){
- const preview=window.open('','_blank');
+ const preview=window.ecgOpenDocumentWindow?window.ecgOpenDocumentWindow():window.open('','_blank');
  if(!preview)throw Error('Druckansicht konnte nicht geöffnet werden. Bitte Pop-ups für diese Seite erlauben.');
  preview.opener=null;
  preview.document.open();preview.document.write(printPage(model));preview.document.close();

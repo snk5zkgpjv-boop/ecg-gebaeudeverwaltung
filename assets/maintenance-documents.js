@@ -27,7 +27,7 @@ window.openMaintenance = id => {
         const row = document.createElement('div'); row.className='row wrap'; row.style.marginBottom='10px';
         const info=document.createElement('div'), title=document.createElement('b'), meta=document.createElement('div');
         title.textContent=doc.title; meta.className='meta'; meta.textContent=`${doc.filename} · ${Math.ceil(doc.size/1024)} KB`; info.append(title,meta);
-        const open=document.createElement('a'); open.className='btn'; open.textContent='PDF öffnen'; open.target='_blank'; open.rel='noopener noreferrer'; open.href=endpoint+'&documentId='+encodeURIComponent(doc.id);
+        const open=document.createElement('a'); open.className='btn'; open.textContent='PDF öffnen'; open.href=endpoint+'&documentId='+encodeURIComponent(doc.id); open.onclick=event=>{event.preventDefault();if(valid())window.ecgOpenPdf(open.href,doc.title);};
         row.append(info,open);
         if (can('manageMaintenance')) {
           const remove=document.createElement('button'); remove.className='btn tiny'; remove.textContent='Entfernen';
