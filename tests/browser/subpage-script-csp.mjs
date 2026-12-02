@@ -47,6 +47,7 @@ try{
    const payload=(()=>{
     if(url.pathname==='/api/auth/session')return {user};
     if(url.pathname==='/api/state'){
+     if(url.searchParams.has('portalPreferences'))return {preferences:{order:[],favorites:[],version:0}};
      if(url.searchParams.has('personnel')){
       if(url.searchParams.get('personnel')==='stamm')return {staff:[],accounts:[]};
       return {accounts:[],teams:['building'],rows:[],roster:[],diakonie:[],external:[],template:'',linked:false};

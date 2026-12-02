@@ -38,7 +38,7 @@ assert.ok(one.includes('&lt;script&gt;'));assert.ok(!one.includes('<script>Angri
 assert.ok(one.includes('2 Std. 45 Min.'));assert.ok(one.includes('Wochenanteil'));assert.ok(all.includes('5 Std. 30 Min.'));
 assert.ok(c.timeWeekEntryTable([]).includes('Keine abgeschlossenen'));
 let opened='';c.modal=h=>{opened=h};c.openPersonalTimeWeek(totals[0].monday);assert.ok(opened.includes('Woche als PDF'));assert.ok(opened.includes('Zurück zur Übersicht'));
-let printed='';c.window={open:()=>({document:{open(){},write(h){printed=h},close(){}},focus(){}})};
+let printed='';c.window={ecgOpenDocumentWindow:()=>({document:{open(){},write(h){printed=h},close(){}},focus(){}})};
 c.exportPersonalTimeWeeks(totals[0].monday);assert.ok(printed.includes('Arbeitszeitnachweis'));
 c.state.currentRole='technician';printed='';opened='';c.exportPersonalTimeWeeks();c.openPersonalTimeWeek(totals[0].monday);assert.equal(printed,'');assert.equal(opened,'');
 console.log('Wochen-Detailansicht, Exportfilter, Summengleichheit, HTML-Escaping und Technik-Sperre bestanden.');
