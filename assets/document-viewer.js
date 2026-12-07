@@ -7,12 +7,53 @@
   const close=()=>{if(layer.isConnected&&layer===document.getElementById('modalRoot').lastElementChild)window.closeModal();};
   layer.querySelector('.document-back').onclick=close;
   const win=frame.contentWindow;
-  layer.querySelector('.document-print').onclick=()=>{win.focus();win.print();};
+  const isAppleMobile=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  // iOS Safari can ignore print() in nested browsing contexts. Open a
+  // standalone copy of the already paginated agreement on a direct click.
+  const openStandalonePrint=()=>{
+   const doc=frame.contentDocument;
+   if(!win.documentReady){alert('Die Druckansicht ist noch nicht bereit. Bitte prüfe den Hinweis im Dokument.');return;}
+   const copy=doc.documentElement.cloneNode(true);
+   copy.querySelectorAll('script,#sources,template').forEach(node=>node.remove());
+   copy.querySelectorAll('img[src]').forEach(img=>{img.src=new URL(img.getAttribute('src'),location.href).href;});
+   const button=copy.querySelector('#print');
+   button.removeAttribute('disabled');
+   copy.querySelector('#status').textContent='Drucken / als PDF sichern oder über das Browser-Menü teilen. Zur App gelangst du über den vorherigen Tab.';
+   const popup=window.open('','_blank');
+   if(!popup){alert('Das Druckfenster konnte nicht geöffnet werden. Bitte Pop-ups erlauben oder die App in Safari öffnen.');return;}
+   try{
+    popup.opener=null;
+    popup.document.open();
+    popup.document.write('<!doctype html>'+copy.outerHTML);
+    popup.document.close();
+    const printButton=popup.document.getElementById('print');
+    printButton.onclick=()=>popup.print();
+    popup.focus();
+   }catch(error){popup.close();alert('Die Druckansicht konnte nicht geöffnet werden. Bitte erneut versuchen.');}
+  };
+  const printDocument=()=>{
+   if(!layer.isConnected)return;
+   const doc=frame.contentDocument;
+   if(doc?.querySelector('#pages')&&doc?.querySelector('#print')){
+    if(!win.documentReady){alert('Die Druckansicht ist noch nicht bereit. Bitte prüfe den Hinweis im Dokument.');return;}
+    if(isAppleMobile()){openStandalonePrint();return;}
+   }
+   win.focus();win.print();
+  };
+  layer.querySelector('.document-print').onclick=printDocument;
   // Escape inside an HTML frame must also close the preview, not trap keyboard users.
   frame.addEventListener('load',()=>{
-   try{frame.contentDocument.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close();}});}catch{}
+   try{
+    const doc=frame.contentDocument;
+    doc.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close();}});
+    doc.addEventListener('click',e=>{
+     if(e.target.closest?.('#print')&&doc.querySelector('#pages')&&isAppleMobile()){
+      e.preventDefault();e.stopImmediatePropagation();printDocument();
+     }
+    },true);
+   }catch{}
   });
-  return {get document(){return frame.contentDocument;},get closed(){return !layer.isConnected;},close,focus:()=>frame.focus(),print:()=>{if(layer.isConnected){win.focus();win.print();}},layer,frame};
+  return {get document(){return frame.contentDocument;},get closed(){return !layer.isConnected;},close,focus:()=>frame.focus(),print:printDocument,layer,frame};
  };
  window.ecgOpenImage=url=>{const preview=window.ecgOpenDocumentWindow(),img=preview.document.createElement('img');img.src=url;img.alt='QR-Code';img.style.maxWidth='100%';preview.document.body.append(img);};
  window.ecgOpenPdf=async(url,title)=>{
