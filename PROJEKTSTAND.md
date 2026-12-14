@@ -1,7 +1,12 @@
 # Projektstand – ECG Gebäudeverwaltungs-App
 
-Stand: 02.12.2026 (Navigation und persönliche Bereichsanordnung mit PR #88 produktiv veröffentlicht).
+Stand: 14.12.2026 (Branch-Arbeit, keine produktive Auslieferung).
 
+## Kalenderbuchung je Raum serialisieren – 14.12.2026
+
+POST /api/calendar-event liest nach Sitzungsprüfung nur Profile und Räume. Vor Auslieferung die neue Tabelle ecg_room_booking_locks gemäß scripts/schema.sql samt Lese-, Einfüge-, Änderungs- und Löschrechten bereitstellen. Die atomare Raumsperre gilt 60 Sekunden, bei Belegung folgt 409. Konfliktprüfung und Schreiben teilen 45 Sekunden Gesamtbudget, pro Google-Aufruf maximal 15 Sekunden. Vor POST wird die Sperre geprüft. Freigabe in finally nur mit exaktem Datenbankzeitstempel, bei DB-Fehler greift der Ablauf.
+
+Bei externem Timeout kann der Termin trotzdem angelegt worden sein. Vor Wiederholung Kalender prüfen. Externe Schreiber respektieren die lokale Sperre nicht. Lokal bestanden npm test (56/56), zwölf API-Imports und PGlite mit verzögerter Google-Attrappe, parallelen Räumen, Ablösung einer Sperre, Fehler, Konflikt, Rollen und SQL-Protokoll. Keine produktive Ausführung.
 
 ## Persönliche Bereichsreihenfolge und Favoriten – 02.12.2026
 

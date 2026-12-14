@@ -204,3 +204,8 @@ CREATE TABLE IF NOT EXISTS ecg_split_migration_checks (
   kitchen_photo_count integer NOT NULL,
   status text NOT NULL DEFAULT 'shadow' CHECK(status IN ('shadow','verified'))
 );
+
+CREATE TABLE IF NOT EXISTS ecg_room_booking_locks (
+    room_id text PRIMARY KEY,
+    locked_until timestamptz NOT NULL
+);
