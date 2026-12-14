@@ -1,7 +1,12 @@
 # Projektstand – ECG Gebäudeverwaltungs-App
 
-Stand: 02.12.2026 (Navigation und persönliche Bereichsanordnung mit PR #88 produktiv veröffentlicht).
+Stand: 14.12.2026 (Branch-Arbeit, keine produktive Auslieferung).
 
+## Anmeldesperre vor der Kennwortprüfung – 14.12.2026
+
+POST /api/auth/login reserviert vor jedem Kennwortvergleich atomar beide gehashten Zähler in PostgreSQL. Die bisherige Fehlerzählung ließ korrekte Kennwörter trotz Sperre zu. Ab Versuch 6 je Adresse und IP bzw. 31 je Adresse folgt HTTP 429 mit Restzeit des festen 15-Minuten-Fensters. Auch lokal blockierte Versuche zählen global. Anmeldung und Kennwort-Reset räumen die Anmeldezähler ab. Dummy-Prüfung und Sitzungsbindung bleiben erhalten.
+
+Synthetische PGlite-Tests mit echten Handlern bestätigen fünf Vergleiche bei 20 parallelen Versuchen, IP-Wechsel, globale Sperre, Ablauf ohne Verlängerung, Reset und einheitliche Fehler für unbekannte und inaktive Konten. npm test und alle zwölf API-Imports bestanden. Vor Freigabe Proxy-Vertrauensgrenze prüfen. Der erste Wert von X-Forwarded-For und ersatzweise X-Real-IP sind ohne Überschreiben durch einen vertrauenswürdigen Proxy manipulierbar. Die globale Sperre bleibt IP-unabhängig und ermöglicht eine zeitweilige Fremdsperre. Kein Schemawechsel.
 
 ## Persönliche Bereichsreihenfolge und Favoriten – 02.12.2026
 
@@ -77,7 +82,7 @@ Auslagen-PR #60 ist nicht mergefähig (Stand 16.11.: 17 Commits hinter `main`) u
 
 Das ist keine technisch oder fachlich abgeschlossene Freigabe des echten Auslagenmoduls. Vollständige Finanz-Produktivschaltung erfordert die Konfliktbereinigung gegen den aktuellen Hauptbranch, EU-Datenhaltung und gesicherte Schlüssel/Backups, überprüfte Originalbelegablage, Rollen- und Ende-zu-Ende-Tests, Freigabe der KI-Bildübertragung und betriebliche Abnahme. PR #80 wurde am 16.11.2026 nach erfolgreichen GitHub Actions einschließlich synthetischer Browserprüfung (390/1280 px; Admin, Finanzdiakon und unberechtigtes Mitglied; ausschließlich Sitzungsabruf, keinerlei Finanz-API) auf `main` zusammengeführt. Das zugehörige Vercel-Produktionsdeployment für Squash-Commit `d8f9834e4fb4bde7df747e7f3ca08f4d5111f29c` meldete `READY`. Kein echter angemeldeter iPhone-Test und keine Echtbelegverarbeitung erfolgte. Die tatsächlich freigegebene Funktion ist ausschließlich die lokale Demo; PR #60 bleibt unangetastet.
 
-## Anmeldesperre: gültiges Kennwort nicht durch fremde Fehlversuche blockieren – 16.11.2026
+## Historisch (durch Anmeldesperre vor der Kennwortprüfung ersetzt): gültiges Kennwort nicht durch fremde Fehlversuche blockieren – 16.11.2026
 
 Anmeldefehler werden künftig in zwei gehashten, PostgreSQL-basierten Zählern nach der Kennwortprüfung erfasst: E-Mail-Adresse + Client-IP (5 Fehlversuche/15 Minuten) und Adresse über alle IPs (30 Fehlversuche/15 Minuten). Die Client-IP wird aus dem ersten `x-forwarded-for`-Eintrag, sonst `x-real-ip`, sonst `unknown` ermittelt; Forwarding-Header müssen vom vertrauenswürdigen Proxy bereinigt werden. Ein korrektes Kennwort wird unabhängig von fremdverursachten Fehlversuchen geprüft und kann eine Sitzung eröffnen; die Sperrantwort 429 greift nur bei ungültigen Anmeldungen. Unbekannte Konten durchlaufen eine Schein-Scrypt-Prüfung. Erfolgreiche Kennwort-Rücksetzungen und die Vergabe vorläufiger Kennwörter löschen die Login-Zähler. Veraltete Zählerzeilen (älter als 24 Stunden) werden gelegentlich bereinigt. Zusätzliche synthetische PGlite-Tests verwenden den echten Login- und Reset-Handler für beide Grenzen, Entsperrung und Speicherpflege. Kein produktiver Datenbankeingriff in diesem PR; Veröffentlichungsstand ist bis zum CI-/Vercel-Nachweis offen.
 
