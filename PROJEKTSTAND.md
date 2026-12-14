@@ -2,6 +2,12 @@
 
 Stand: 14.12.2026 (Branch-Arbeit, keine produktive Auslieferung).
 
+## Mängel als eigenes ES-Modul – 14.12.2026
+
+Die Mängelliste einschließlich Archiv, Karten, Details, Planung, Anlegen, Bearbeiten, Status, Erledigen, Löschen und Fotoauswahl mit Vorschau und Ersetzen liegen in assets/issues.js. Keine separate Fotoentfernung im bisherigen Bedienkonzept. Die dynamischen Bedienelemente verwenden delegierte click/change-Ereignisse. Das ES-Modul wird vor dem Start der Anmeldung initialisiert. Nur issuesView und issueCard werden für die bestehende Navigation und Außenanlagen bereitgestellt. Sitzungsstatus, issueChangeEpoch, Berechtigungen, Dialoge, Rendering, lokaler Cache und Cloud-Abgleich bleiben gemeinsame Abhängigkeiten. PATCH-Erfolg wird für die unmittelbar folgende PUT-Bearbeitung in die lokale Vergleichsbasis übernommen. Fotoabruf über den geschützten State-Endpunkt aus Paket 3.
+
+Lokal 57/57 Testdateien, 12/12 API-Imports, 11/11 Playwright-Dateien, Formatprüfung und Lint bestanden. Die Modultests importieren die Funktionen. Der Browser nutzt den tatsächlichen State-Handler mit synthetischer Sitzung und PGlite. Geprüft wurden wiederholte Navigation, Fehler und Wiederholung, Anlegen, Foto hinzufügen, Details, Bearbeiten, Ersetzen und Neuladen, Erledigen, Rückweg, Löschen, Verwaltung und Reinigung, DOM-Attribute, keine doppelten Aktionen oder JS-Fehler. Keine Prüfung physischer Kameras.
+
 ## Formatierung und statische Prüfung – 14.12.2026
 
 Prettier mit 120 Zeichen und ESLint Recommended für Node/ESM unter api und lib, mit getrenntem Formatierungscommit fa740cc. Quality prüft beides nach npm ci, bisherige Rechte, Action-Pins und Browserprüfungen bleiben erhalten. Acht Funde: drei absichtlich offene Paginierungsschleifen mit Abbruchbedingungen und zwei notwendige Steuerzeichenfilter (Dateinamen, XML) lokal begründet. Rest-Destrukturierung zum Entfernen von Kennworthash und Bilddaten per ignoreRestSiblings berücksichtigt. Überschriebene leere Initialisierung in event-duties entfernt, alle fortsetzenden Zweige weisen einen Wert zu.

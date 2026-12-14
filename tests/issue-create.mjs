@@ -31,25 +31,28 @@ for(const match of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)){
  if(match[1].includes('src=')||match[1].includes('type="module"'))continue;
  new vm.Script(match[2]);
 }
-const saveSource=html.slice(html.indexOf('window.saveIssue=async'),html.indexOf('\n};',html.indexOf('window.saveIssue=async'))+3);
+import {saveIssue,editIssue} from '../assets/issues.js';
 function client({cacheFails=false,networkFails=false,status=200,userChanged=false}={}){
  const button={};const field={value:'Report',dataset:{},closest:()=>({querySelector:()=>button})};
  const alerts=[];let closed=0,calls=0;
- const state={currentUserId:'u',issues:[],settings:{cloudSync:true}};
- const context=vm.createContext({window:{},state,authSession:{},pendingPhoto:raw.photo,issueChangeEpoch:0,uid:()=>raw.id,authHeaders:async()=>({}),
+ const state={currentUserId:'u',issues:[raw],rooms:[],inventory:[],outdoorAreas:[],settings:{cloudSync:true}};let submitted;
+ const context={state,authSession:{},esc:String,modal(){},issueChangeEpoch:0,uid:()=>raw.id,authHeaders:async()=>({}),
  $:selector=>selector==='#isText'?field:{value:selector==='#isRoom'?'r':''},
  localStorage:{setItem(){if(cacheFails)throw Object.assign(new Error(),{name:'QuotaExceededError'});}},
- alert:m=>alerts.push(m),console:{warn(){}},closeModal(){closed++;},render(){},
- fetch:async()=>{calls++;if(networkFails)throw new Error('Network');if(userChanged)state.currentUserId='other';return {ok:status===200,status,json:async()=>status===200?{ok:true,issue:{...raw,text:'Report'}}:{error:'Rejected'}};}
- });
- vm.runInContext(saveSource,context);
- return {context,field,button,alerts,state,closed:()=>closed,calls:()=>calls};
+ alert:m=>alerts.push(m),closeModal(){closed++;},render(){},
+ fetch:async(_,init)=>{submitted=JSON.parse(init.body).createIssue;calls++;if(networkFails)throw new Error('Network');if(userChanged)state.currentUserId='other';return {ok:status===200,status,json:async()=>status===200?{ok:true,issue:{...raw,text:'Report'}}:{error:'Rejected'}};}
+ };
+ Object.assign(globalThis,context);
+ editIssue(raw.id);
+ state.issues=[];
+
+ return {submitted:()=>submitted,field,button,alerts,state,closed:()=>closed,calls:()=>calls};
 }
-let c=client({cacheFails:true});await c.context.window.saveIssue();assert.equal(c.state.issues.length,1);assert.equal(c.closed(),1);assert.equal(c.alerts.length,0);
-c=client({networkFails:true});await c.context.window.saveIssue();assert.equal(c.closed(),0);assert.equal(c.state.issues.length,0);assert.equal(c.context.pendingPhoto,raw.photo);assert.equal(c.field.dataset.issueId,raw.id);assert.equal(c.alerts.length,1);assert.equal(c.button.disabled,false);
-c=client({status:413});await c.context.window.saveIssue();assert.equal(c.closed(),0);
-c=client({userChanged:true});await c.context.window.saveIssue();assert.equal(c.state.issues.length,0);
-c=client();await Promise.all([c.context.window.saveIssue(),c.context.window.saveIssue()]);assert.equal(c.calls(),1);
+let c=client({cacheFails:true});await saveIssue();assert.equal(c.state.issues.length,1);assert.equal(c.closed(),1);assert.equal(c.alerts.length,0);
+c=client({networkFails:true});await saveIssue();assert.equal(c.closed(),0);assert.equal(c.state.issues.length,0);await saveIssue();assert.equal(c.submitted().photo,raw.photo);assert.equal(c.field.dataset.issueId,raw.id);assert.equal(c.alerts.length,2);assert.equal(c.button.disabled,false);
+c=client({status:413});await saveIssue();assert.equal(c.closed(),0);
+c=client({userChanged:true});await saveIssue();assert.equal(c.state.issues.length,0);
+c=client();await Promise.all([saveIssue(),saveIssue()]);assert.equal(c.calls(),1);
 // An in-flight older pull must not replace a newly confirmed issue.
 assert.ok(html.includes('if(issueEpoch!==issueChangeEpoch)'));
 const api=fs.readFileSync(new URL('../api/state.js',import.meta.url),'utf8');
@@ -59,7 +62,7 @@ vm.runInContext(accepted,ctx);
 assert.equal(ctx.accepted({issues:[raw]}, {issues:[]},{role:'admin',id:'u'}).issues.length,1);
 assert.equal(ctx.accepted({issues:[raw],deletedIssues:{[raw.id]:{}}}, {issues:[raw]},{role:'admin',id:'u'}).issues.length,0);
 const cacheSource=html.slice(html.indexOf('function cacheAppState'),html.indexOf('let syncTimer'));
-const cc=vm.createContext({state:{settings:{cloudSync:true}},authSession:{},localStorage:{setItem(){throw new Error('Quota');}},console:{warn(){}},syncCloudDebounced(){this.sent=true;}});
+const cc=vm.createContext({state:{settings:{cloudSync:true}},authSession:{},localStorage:{setItem(){throw new Error('Quota');}},syncCloudDebounced(){this.sent=true;}});
 vm.runInContext(cacheSource,cc);assert.equal(cc.cacheAppState(),false);
 cc.authSession=null;assert.throws(()=>cc.cacheAppState());
 console.log('PASS: issue creation, retry, conflict, validation, stale clients, quota, network failure, double-click, user switch, inline syntax');
