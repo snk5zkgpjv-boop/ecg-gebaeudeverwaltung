@@ -8,7 +8,7 @@ async function call({role='member',permissions={},scope='self',body,account='one
  const fixture=await authSessionFixture(account);
  const writes=[],reads=[];
  const sql=async(parts,...params)=>{
-  const q=parts.join('?');
+  const q=parts.join('?').replace(/\s+/g,' ');
   if(q.includes('ecg_app_sessions'))return [fixture.user];
   if(q.includes("data->'users'"))return [{users:[{id:account,role,permissions}]}];
   if(q.includes('UPDATE ecg_members')||q.includes('INSERT INTO ecg_members')){writes.push({q,params});return [{id:'one',version:2}];}

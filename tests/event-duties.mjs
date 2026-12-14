@@ -9,7 +9,7 @@ let stored=null,absent=false;
 async function call(who,method,eventId,body,header=who){
  const fixture=await authSessionFixture(who);
  const sql=async(parts,...args)=>{
-  const q=parts.join('?');
+  const q=parts.join('?').replace(/\s+/g,' ');
   if(q.includes('ecg_app_sessions'))return who?[fixture.user]:[];
   if(q.includes("revision,data->'users'"))return [{revision:12,users:people}];
   if(q.includes('jsonb_array_elements(data->\'calendarEvents\')'))return args[0]==='e1'?[event]:[];

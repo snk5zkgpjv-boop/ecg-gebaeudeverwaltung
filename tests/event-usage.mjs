@@ -58,13 +58,30 @@ db.users[0].active=false;assert.equal((await run({...input,expectedVersion:2,mut
 db.users[0].active=true;
 assert.equal((await run({...input,expectedVersion:2,mutationId:'operation_000005',document:{...raw,eventType:'private'}})).body.document.deposit,0);
 // Snapshot fields are not part of general app reads/uploads; stale writes preserve current data.
-const api=fs.readFileSync(new URL('../api/state.js',import.meta.url),'utf8');
-assert.ok(api.includes("'{eventUsageAgreements}',COALESCE(data->'eventUsageAgreements'"));
-const ctx=vm.createContext({clone:structuredClone,has,mergeTaskProgress:(a,b)=>b,mergeReportedIssues:(a,b)=>b,mergeManagedUsers:(a,b)=>b});
-vm.runInContext(api.slice(api.indexOf('function visible('),api.indexOf('\nconst progressFields')),ctx);
-vm.runInContext(api.slice(api.indexOf('function accepted('),api.indexOf('\nexport default')),ctx);
-assert.equal(ctx.visible(db,actor).eventUsageAgreements,undefined);
-assert.deepEqual(ctx.accepted(db,{eventUsageAgreements:[]},actor).eventUsageAgreements,db.eventUsageAgreements);
+import {stateWithSql} from '../api/state.js';
+import {authSessionFixture} from './fixtures/auth-session.js';
+import {PGlite} from '@electric-sql/pglite';
+const engine=new PGlite();
+delete process.env.ORGANIZATION_API_URL;
+try{
+ await engine.exec(fs.readFileSync('scripts/schema.sql','utf8'));
+ const {cookie,user}=await authSessionFixture(actor.id);
+ const adapter=async(parts,...values)=>{
+  const query=parts.reduce((s,p,i)=>s+'$'+i+p);
+  if(query.includes('ecg_app_sessions'))return [user];
+  return (await engine.query(query,values)).rows;
+ };
+ await adapter`INSERT INTO app_state(id,data) VALUES ('main',${JSON.stringify(db)}::jsonb)`;
+ const response={setHeader(){},status(n){this.code=n;return this},json(b){this.body=b;return this}};
+ const request={method:'GET',query:{},headers:{cookie}};
+ await stateWithSql(request,response,adapter);
+ assert.equal(response.code,200);
+ assert.equal(response.body.eventUsageAgreements,undefined);
+ await stateWithSql({...request,method:'PUT',body:{protocol:1,changes:{eventUsageAgreements:{after:[]}}}},response,adapter);
+ assert.equal(response.code,200);
+ const [row]=await adapter`SELECT data FROM app_state`;
+ assert.deepEqual(row.data.eventUsageAgreements,db.eventUsageAgreements);
+}finally{await engine.close()}
 const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 for(const m of index.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)){if(!m[1].includes('src=')&&!m[1].includes('type="module"'))new vm.Script(m[2]);}
 console.log('PASS: room tariffs, wedding-only deposit, validation, room-specific tasks, escaping, rights, idempotency, conflicts, stale writes and inline syntax');

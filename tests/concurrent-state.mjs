@@ -1,25 +1,25 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {applyStateChanges} from '../lib/concurrent-state.js';
+import {stateWithSql} from '../api/state.js';
+import {authSessionFixture} from './fixtures/auth-session.js';
+delete process.env.ORGANIZATION_API_URL;
+const {user,cookie}=await authSessionFixture('lead');
 
 const html = readFileSync('index.html','utf8');
-const server = readFileSync('api/state.js','utf8').replace(/^import .*;$/gm,'').replace('export default async function','async function').replace('export {stateWithSql};','');
 const profile = {id:'lead',role:'coordinator'};
-let data={version:6,inventory:[],calendarEvents:[],rooms:[],issues:[],eventChecklists:[],timeEntries:[]};
+let data={users:[profile],version:6,inventory:[],calendarEvents:[],rooms:[],issues:[],eventChecklists:[],timeEntries:[]};
 let forceRace=false;
 async function sql(strings,payload,expected) {
-  assert.match(strings.join('?'), /AND data=\?::jsonb/);
+  if(strings[0].includes('ecg_app_sessions'))return [user];
+  if(strings[0].includes('SELECT data FROM app_state'))return [{data:structuredClone(data)}];
   if(forceRace){forceRace=false; data={...data,materials:['another write']};}
   if(JSON.stringify(data)!==expected) return [];
   data=JSON.parse(payload);return [{revision:1}];
 }
-const context=vm.createContext({process:{env:{DATABASE_URL:'test'}},structuredClone,console,applyStateChanges,
-  requireUser:async()=>({profile,state:structuredClone(data)}),neon:()=>sql,syncOrganizationTimes:async()=>({})});
-vm.runInContext(server,context);
 async function send(body){
   const res={setHeader(){},status(code){this.code=code;return this;},json(body){this.body=body;return this;}};
-  await context.handler({method:'PUT',headers:{},body},res);
+  await stateWithSql({method:'PUT',headers:{cookie},body},res,sql);
   return {status:res.code,ok:res.code===200,json:async()=>res.body};
 }
 function device(){

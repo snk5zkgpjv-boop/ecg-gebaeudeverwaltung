@@ -2,6 +2,14 @@
 
 Stand: 14.12.2026 (Branch-Arbeit, keine produktive Auslieferung).
 
+## Formatierung und statische Prüfung – 14.12.2026
+
+Prettier mit 120 Zeichen und ESLint Recommended für Node/ESM unter api und lib, mit getrenntem Formatierungscommit fa740cc. Quality prüft beides nach npm ci, bisherige Rechte, Action-Pins und Browserprüfungen bleiben erhalten. Acht Funde: drei absichtlich offene Paginierungsschleifen mit Abbruchbedingungen und zwei notwendige Steuerzeichenfilter (Dateinamen, XML) lokal begründet. Rest-Destrukturierung zum Entfernen von Kennworthash und Bilddaten per ignoreRestSiblings berücksichtigt. Überschriebene leere Initialisierung in event-duties entfernt, alle fortsetzenden Zweige weisen einen Wert zu.
+
+Tests umgestellt: concurrent-state, finance-bank-account, lazy-issue-media und event-usage verwenden importierte Handler. event-duties, staff-edit und members normalisieren Leerraum der tatsächlich gesendeten SQL-Anweisungen. Syntaxbaumvergleich des Formatierungscommits unter Normalisierung des SQL-Leerraums, SQL-PREPARE, npm test, API-Imports, format:check, lint und separate 200-Zeichen-Prüfung bestanden.
+
+Basis ist #91 einschließlich #90. Der unabhängige Sicherheitsfix #89 ist nicht enthalten. Seine beiden Serverdateien wurden separat mit den neuen Regeln probeformatiert und geprüft. Bei späterer Integration unbedingt den neuen Login-Code behalten und erneut formatieren, linten und testen. Keine Schemaänderung durch dieses Paket.
+
 ## Fotos getrennt vom State speichern – 14.12.2026
 
 GET /api/state mit issuePhoto oder kitchenPhoto prüft die Sitzung und das Profil, liest einzelne Medien mit privatem no-store und greift bei fehlenden Zeilen gezielt auf die bisherigen JSON-Pfade zu. PATCH createIssue und deleteIssueId sowie PUT protocol 1 schreiben State und Medien gemeinsam in einem SQL-Befehl. Die UI übernimmt nach Bestätigung nur Fotomarker. Alte Volluploads bleiben mit 428 abgewiesen. Allgemeine Änderungen schützen Küchenbilder und das private Archiv. Keine weiteren App-Import- oder Küchen-Schreibwege gefunden. Internes writeKitchenPhoto für versioniertes Anlegen, Ersetzen und Entfernen ohne neue öffentliche API. Bestehende Archivbilder werden separat unter nicht abrufbaren Schlüsseln erhalten. Beim neuen Löschen verbleiben Metadaten ohne Bild.

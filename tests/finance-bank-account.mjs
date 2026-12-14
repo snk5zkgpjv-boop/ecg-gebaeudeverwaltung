@@ -18,6 +18,10 @@ for(const role of ['member','admin','financeDeacon','deacon']){
 assert.equal(context.sectionAllowed('viewFinance',{role:'member',permissions:{}}),false,'member must not get finance pilot access');
 const frontend=readFileSync('portal/portal.js','utf8');
 assert.match(frontend,/finanzen\/kontodaten\.html/);
-const api=readFileSync('api/state.js','utf8');
-assert.match(api,/bankAccount===\s*'1'/);
+import handler from '../api/state.js';
+delete process.env.DATABASE_URL;
+const response={setHeader(k,v){this[k]=v},status(code){this.code=code;return this},json(body){this.body=body}};
+await handler({method:'GET',query:{bankAccount:'1'}},response);
+assert.equal(response.code,503);
+assert.equal(response['Cache-Control'],'private, no-store');
 console.log('PASS: ECG bank field validations, member display permission and finance pilot isolation');
