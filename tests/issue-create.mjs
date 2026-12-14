@@ -6,6 +6,7 @@ const raw={id:'issue_test_1',text:'Test',roomId:'r',photo:'data:image/jpeg;base6
 const profile={id:'u'};
 let db={issues:[],rooms:[{id:'r'}],other:'unchanged'}, revision=1, collisions=0;
 const sql=async(strings,...values)=>{
+ if(strings[0].startsWith('SELECT image_data_url'))return [{image_data_url:raw.photo}];
  if(strings[0].startsWith('SELECT'))return [{data:structuredClone(db),revision}];
  if(collisions-->0)return [];
  assert.equal(values[1],revision);

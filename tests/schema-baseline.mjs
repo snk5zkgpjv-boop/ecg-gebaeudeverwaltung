@@ -10,12 +10,12 @@ try {
   const rows = (await db.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")).rows;
   const tables = rows.map(row => row.tablename);
   const expected=[...sql.matchAll(/CREATE TABLE IF NOT EXISTS\s+(\w+)/gi)].map(match=>match[1]).sort();
-  assert.equal(expected.length,19,'canonical schema contains all 19 application tables');
+  assert.equal(expected.length,21,'canonical schema contains all 21 application tables');
   assert.deepEqual(tables,expected,'exact canonical table inventory');
   const columns = (await db.query("SELECT column_name, data_type FROM information_schema.columns WHERE table_name='app_state'")).rows;
   assert.ok(columns.some(c => c.column_name === 'revision' && c.data_type === 'bigint'));
   assert.ok((await db.query("SELECT column_name FROM information_schema.columns WHERE table_name='ecg_auth_rate_limits'")).rows.some(row=>row.column_name==='account_id'));
-  console.log('PASS: canonical PostgreSQL schema bootstraps all 19 application tables idempotently with bigint revisions and current auth buckets. Synthetic database only.');
+  console.log('PASS: canonical PostgreSQL schema bootstraps all 21 application tables idempotently with bigint revisions and current auth buckets. Synthetic database only.');
 } finally {
   await db.close();
 }

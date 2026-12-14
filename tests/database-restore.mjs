@@ -15,8 +15,10 @@ try{
  const expectedTables=[...canonicalSchema.matchAll(/CREATE TABLE IF NOT EXISTS\s+(\w+)/gi)].map(match=>match[1]).sort();
  assert.equal(new Set(expectedTables).size,expectedTables.length,'one canonical CREATE TABLE definition per table');
  await source.exec(canonicalSchema);
- const state={version:6,users:[{id:'fixture',role:'admin',name:'Synthetic'}],maintenanceAssets:[{id:'fixture-asset'}],eventRunSheets:{fixture:{version:3,items:[{title:'Synthetic plan'}]}},eventUsageAgreements:{fixture:{version:2}},kitchenPhotos:{fixture:'c3ludGhldGlj'},timeEntries:[{id:'fixture-time',userId:'fixture',note:'synthetic'}]};
+ const state={version:6,users:[{id:'fixture',role:'admin',name:'Synthetic'}],maintenanceAssets:[{id:'fixture-asset'}],eventRunSheets:{fixture:{version:3,items:[{title:'Synthetic plan'}]}},eventUsageAgreements:{fixture:{version:2}},issues:[{id:'issue_restore',hasPhoto:true}],kitchenPhotos:{fixture:true},timeEntries:[{id:'fixture-time',userId:'fixture',note:'synthetic'}]};
  await sql`INSERT INTO app_state(id,data,revision) VALUES('main',${JSON.stringify(state)}::jsonb,7)`;
+ await sql`INSERT INTO ecg_issue_media VALUES ('issue_restore','data:image/png;base64,YQ==',now())`;
+ await sql`INSERT INTO ecg_kitchen_media VALUES ('fixture','c3ludGhldGlj',now())`;
  await sql`INSERT INTO ecg_app_users(id,app_user_id,email,name,password_hash) VALUES(${id},'fixture','fixture@example.test','Synthetic','unusable-synthetic-hash')`;
  await sql`INSERT INTO ecg_app_sessions(id,user_id,token_hash,expires_at) VALUES(${id},${id},'unusable-session',now()+interval '1 day')`;
  await sql`INSERT INTO ecg_password_resets(id,user_id,token_hash,expires_at) VALUES(${id},${id},'unusable-reset',now()+interval '1 day')`;

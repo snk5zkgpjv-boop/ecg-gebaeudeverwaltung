@@ -294,7 +294,10 @@ function accepted(current, incoming, profile) {
 export default async function handler(req, res) {
   if(req.query?.bankAccount==='1')return financeBankAccount(req,res);
   if (!process.env.DATABASE_URL) return res.status(500).json({ error: 'DATABASE_URL fehlt' });
-  const sql = neon(process.env.DATABASE_URL);
+  return stateWithSql(req,res,neon(process.env.DATABASE_URL));
+}
+
+async function stateWithSql(req,res,sql){
   if(req.query?.portalPreferences==='1')return portalPreferences(req,res,sql);
   if (req.method === 'GET' && req.query?.issuePhoto != null) {
     res.setHeader('Cache-Control', 'private, no-store');
@@ -304,7 +307,8 @@ export default async function handler(req, res) {
     const auth=await requireUser(req,res,sql,{profileOnly:true});
     if(!auth)return;
     if(auth.profile.role==='financeDeacon' && !has(auth.profile,'manageRooms') && !has(auth.profile,'manageIssues'))return res.status(403).json({error:'Keine Berechtigung für Mängelfotos.'});
-    const rows=await sql`SELECT item->>'photo' AS photo FROM app_state a
+    const media=await sql`SELECT image_data_url AS photo FROM ecg_issue_media WHERE issue_id=${issueId}`;
+    const rows=media.length ? media : await sql`SELECT item->>'photo' AS photo FROM app_state a
       CROSS JOIN LATERAL jsonb_array_elements(COALESCE(a.data->'issues','[]'::jsonb)) item
       WHERE a.id='main' AND item->>'id'=${issueId} LIMIT 1`;
     const photo=rows[0]?.photo;
@@ -313,6 +317,19 @@ export default async function handler(req, res) {
     const mime=match[1]==='png'?'image/png':match[1]==='webp'?'image/webp':'image/jpeg';
     res.setHeader('Content-Type',mime);
     return res.status(200).send(Buffer.from(match[2],'base64'));
+  }
+  if(req.method==='GET' && req.query?.kitchenPhoto){
+    res.setHeader('Cache-Control','private, no-store');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    const auth=await requireUser(req,res,sql,{profileOnly:true});
+    if(!auth)return;
+    const name=String(req.query.kitchenPhoto);
+    const media=await sql`SELECT jpeg_base64 AS photo FROM ecg_kitchen_media WHERE photo_key=${name}`;
+    const [row]=media.length ? media : await sql`SELECT data->'kitchenPhotos'->>${name}::text AS photo
+      FROM app_state WHERE id='main' AND jsonb_typeof(data->'kitchenPhotos'->${name}::text)='string'`;
+    if(!row?.photo || !/^[a-zA-Z0-9+/=]+$/.test(row.photo))return res.status(404).end();
+    res.setHeader('Content-Type','image/jpeg');
+    return res.status(200).send(Buffer.from(row.photo,'base64'));
   }
   if(req.method==='GET' && req.query?.organizationExport==='1'){
     res.setHeader('Cache-Control','private, no-store');
@@ -341,7 +358,12 @@ export default async function handler(req, res) {
   if(req.query?.duties==='1')return eventDuties(req,res,sql,has);
   if(['eigene','team','freigaben','stamm'].includes(req.query?.personnel))return personnel(req,res,sql);
   if(['self','list'].includes(req.query?.members))return members(req,res,sql);
-  const auth = await requireUser(req, res, sql);
+  // Replacement may leave the JSON marker unchanged. Compare the revision
+  // as well as data so a concurrent media-only update cannot be overwritten.
+  const replacing=req.method==='PUT' && Array.isArray(req.body?.changes?.issues?.after)
+    && req.body.changes.issues.after.some(item=>item?.photo);
+  const auth = await requireUser(req, res, sql,{withRevision:replacing});
+  const revision=auth?.revision??null;
   if (!auth) return;
 
   try {
@@ -349,16 +371,6 @@ export default async function handler(req, res) {
     if (req.query?.runSheet === '1') return await runSheet(req, res, sql, auth, has);
     if (req.query?.financePilot === '1') return await financePilot(req, res, sql, auth);
     if (req.query?.maintenanceDocuments === '1') return await maintenanceDocuments(req, res, sql, auth, has);
-    if (req.method === 'GET' && req.query?.kitchenPhoto) {
-      const name = String(req.query.kitchenPhoto);
-      const photos = auth.state.kitchenPhotos || {};
-      const photo = Object.hasOwn(photos, name) ? photos[name] : null;
-      if (typeof photo !== 'string' || !/^[a-zA-Z0-9+/=]+$/.test(photo)) return res.status(404).end();
-      res.setHeader('Content-Type', 'image/jpeg');
-      res.setHeader('Cache-Control', 'private, max-age=300');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      return res.status(200).send(Buffer.from(photo, 'base64'));
-    }
     res.setHeader('Cache-Control', 'private, no-store');
     if (req.method === 'GET') {
       if(req.query?.section==='administration' && !has(auth.profile,'manageUsers'))return res.status(403).json({error:'Kein Zugriff auf die Verwaltung'});
@@ -437,16 +449,33 @@ export default async function handler(req, res) {
       incoming.timeEntriesReadOnly = true;
       const next = accepted(auth.state, incoming, auth.profile);
       next.deletedIssues = auth.state.deletedIssues || {};
-      next.issues = (next.issues || []).filter(issue => !Object.hasOwn(next.deletedIssues, issue.id));
-      // A photo omitted from the list response is *not* a deletion.
-      // Preserve its bytes unless the editor explicitly uploads replacement bytes.
+      next.issues = structuredClone(next.issues || []).filter(issue => !Object.hasOwn(next.deletedIssues, issue.id));
+      // Missing bytes (including photo:null from the edit form) mean retain.
       const originals=new Map((auth.state.issues||[]).map(issue=>[issue.id,issue]));
-      next.issues=(next.issues||[]).map(issue=>{
-        const {hasPhoto,...clean}=issue;
+      const uploads=[];
+      const seen=new Set();
+      for(const issue of next.issues){
+        if(!/^[-_a-zA-Z0-9]{1,160}$/.test(issue.id) || typeof issue.id!=='string' || seen.has(issue.id))
+          return res.status(400).json({error:'Ungültige Mangelkennung.'});
+        seen.add(issue.id);
         const previous=originals.get(issue.id);
-        if(hasPhoto===true && !clean.photo && typeof previous?.photo==='string')clean.photo=previous.photo;
-        return clean;
-      });
+        if(issue.photo){
+          if(typeof issue.photo!=='string'||issue.photo.length>2800000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(issue.photo))
+            return res.status(400).json({error:'Ungültiges Foto.'});
+          if(issue.photo===previous?.photo)delete issue.hasPhoto;
+          else{
+            uploads.push({id:issue.id,photo:issue.photo});
+            delete issue.photo;
+            issue.hasPhoto=true;
+          }
+        }else if(previous?.photo){
+          issue.photo=previous.photo;
+          delete issue.hasPhoto;
+        }else if(previous?.hasPhoto){
+          delete issue.photo;
+          issue.hasPhoto=true;
+        }else delete issue.hasPhoto;
+      }
 
       next.portalPreferences = auth.state.portalPreferences || {};
       next.issuePlanning = auth.state.issuePlanning || {};
@@ -455,8 +484,12 @@ export default async function handler(req, res) {
       const previousIssues = JSON.stringify(auth.state.issues || []);
       const previousRooms = JSON.stringify(auth.state.rooms || []);
       const previousChecklists = JSON.stringify(auth.state.eventChecklists || []);
-      const rows = await sql`UPDATE app_state SET data=jsonb_set(jsonb_set(${payload}::jsonb,'{timeSharing}',COALESCE(data->'timeSharing','{}'::jsonb)),'{eventUsageAgreements}',COALESCE(data->'eventUsageAgreements','[]'::jsonb)),revision=revision+1,updated_at=now() WHERE id='main' AND data=${JSON.stringify(auth.state)}::jsonb AND COALESCE(data->'timeEntries','[]'::jsonb)=${previousTimes}::jsonb AND COALESCE(data->'issues','[]'::jsonb)=${previousIssues}::jsonb AND COALESCE(data->'rooms','[]'::jsonb)=${previousRooms}::jsonb AND COALESCE(data->'eventChecklists','[]'::jsonb)=${previousChecklists}::jsonb RETURNING revision,updated_at`;
-      if(!rows.length)return res.status(409).json({error:'Daten wurden gleichzeitig geändert. Bitte erneut speichern.'});
+      const rows = await sql`WITH saved AS (UPDATE app_state SET data=jsonb_set(jsonb_set(${payload}::jsonb,'{timeSharing}',COALESCE(data->'timeSharing','{}'::jsonb)),'{eventUsageAgreements}',COALESCE(data->'eventUsageAgreements','[]'::jsonb)),revision=revision+1,updated_at=now() WHERE id='main' AND data=${JSON.stringify(auth.state)}::jsonb AND COALESCE(data->'timeEntries','[]'::jsonb)=${previousTimes}::jsonb AND COALESCE(data->'issues','[]'::jsonb)=${previousIssues}::jsonb AND COALESCE(data->'rooms','[]'::jsonb)=${previousRooms}::jsonb AND COALESCE(data->'eventChecklists','[]'::jsonb)=${previousChecklists}::jsonb AND (${revision}::bigint IS NULL OR revision=${revision}) RETURNING revision,updated_at),
+        media AS (INSERT INTO ecg_issue_media(issue_id,image_data_url)
+          SELECT u.id,u.photo FROM saved CROSS JOIN jsonb_to_recordset(${JSON.stringify(uploads)}::jsonb) AS u(id text,photo text)
+          ON CONFLICT(issue_id) DO UPDATE SET image_data_url=EXCLUDED.image_data_url,created_at=now())
+        SELECT revision,updated_at FROM saved`;
+      if(!rows.length)return res.status(409).json({conflict:uploads.length>0,error:'Daten wurden gleichzeitig geändert. Bitte erneut speichern.'});
       const sync = await syncOrganizationTimes(next);
       return res.status(200).json({ ok: true, ...rows[0], sync });
     }
@@ -467,3 +500,5 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Datenbankfehler' });
   }
 }
+
+export {stateWithSql};

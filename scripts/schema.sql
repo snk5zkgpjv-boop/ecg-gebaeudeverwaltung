@@ -209,3 +209,14 @@ CREATE TABLE IF NOT EXISTS ecg_room_booking_locks (
     room_id text PRIMARY KEY,
     locked_until timestamptz NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS ecg_issue_media (
+    issue_id text PRIMARY KEY,
+    image_data_url text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS ecg_kitchen_media (
+    photo_key text PRIMARY KEY,
+    jpeg_base64 text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
