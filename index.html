@@ -320,6 +320,16 @@ async function syncCloud(fetcher=fetch){
       if(authSession!==session || cloudBase!==base) return false;
       if(r.ok){
         for(const [field,edit] of Object.entries(changes)){
+          if(field==='issues' && Array.isArray(edit.after)){
+            // Mirror the server's lazy photo metadata after a confirmed upload.
+            for(const item of edit.after){
+              if(!item.photo && !item.hasPhoto)continue;
+              const live=state.issues.find(i=>i.id===item.id);
+              if(live && live.photo===item.photo){delete live.photo;live.hasPhoto=true}
+              delete item.photo;
+              item.hasPhoto=true;
+            }
+          }
           base.local[field]=edit.after;
           if(field==='roomDeleteIds') delete base.remote[field];
           else base.remote[field]=edit.after;

@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {applyStateChanges} from '../lib/concurrent-state.js';
 
 const html = readFileSync('index.html','utf8');
-const server = readFileSync('api/state.js','utf8').replace(/^import .*;$/gm,'').replace('export default async function','async function');
+const server = readFileSync('api/state.js','utf8').replace(/^import .*;$/gm,'').replace('export default async function','async function').replace('export {stateWithSql};','');
 const profile = {id:'lead',role:'coordinator'};
 let data={version:6,inventory:[],calendarEvents:[],rooms:[],issues:[],eventChecklists:[],timeEntries:[]};
 let forceRace=false;

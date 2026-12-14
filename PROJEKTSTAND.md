@@ -2,6 +2,12 @@
 
 Stand: 14.12.2026 (Branch-Arbeit, keine produktive Auslieferung).
 
+## Fotos getrennt vom State speichern – 14.12.2026
+
+GET /api/state mit issuePhoto oder kitchenPhoto prüft die Sitzung und das Profil, liest einzelne Medien mit privatem no-store und greift bei fehlenden Zeilen gezielt auf die bisherigen JSON-Pfade zu. PATCH createIssue und deleteIssueId sowie PUT protocol 1 schreiben State und Medien gemeinsam in einem SQL-Befehl. Die UI übernimmt nach Bestätigung nur Fotomarker. Alte Volluploads bleiben mit 428 abgewiesen. Allgemeine Änderungen schützen Küchenbilder und das private Archiv. Keine weiteren App-Import- oder Küchen-Schreibwege gefunden. Internes writeKitchenPhoto für versioniertes Anlegen, Ersetzen und Entfernen ohne neue öffentliche API. Bestehende Archivbilder werden separat unter nicht abrufbaren Schlüsseln erhalten. Beim neuen Löschen verbleiben Metadaten ohne Bild.
+
+Synthetische PGlite-Prüfung mit drei zufälligen PNGs und Küchen-Testdaten. pg_column_size(data) 6.510.678 → 554 Byte, metadatendominiert 107.024 → 107.000 Byte. Kein verlässlicher WAL-Vergleich in dieser eingebetteten Engine. npm test 57/57, zwölf API-Imports, Hin- und Rückweg, Fehlerabbruch, Wiederholung, konkurrierende Änderung, Rollen, Lebenszyklus und Snapshot-Restore mit beiden Medientabellen bestanden. Keine produktive Ausführung. Vor Merge Überschneidungen mit #87, #60, #59 und Backup-Umfang prüfen. Reihenfolge gemäß docs/SPLIT-STATE-MIGRATION.md einhalten. Erst beide Tabellen, dann kompatible Version, Sicherung und Schreibstopp, dann gesondert freizugebende Migration. Rückkopie vor Rückkehr zum Altcode.
+
 ## Kalenderbuchung je Raum serialisieren – 14.12.2026
 
 POST /api/calendar-event liest nach Sitzungsprüfung nur Profile und Räume. Vor Auslieferung die neue Tabelle ecg_room_booking_locks gemäß scripts/schema.sql samt Lese-, Einfüge-, Änderungs- und Löschrechten bereitstellen. Die atomare Raumsperre gilt 60 Sekunden, bei Belegung folgt 409. Konfliktprüfung und Schreiben teilen 45 Sekunden Gesamtbudget, pro Google-Aufruf maximal 15 Sekunden. Vor POST wird die Sperre geprüft. Freigabe in finally nur mit exaktem Datenbankzeitstempel, bei DB-Fehler greift der Ablauf.
