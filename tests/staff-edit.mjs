@@ -7,7 +7,7 @@ async function patch({role='admin',body=data,outcome='success'}={}){
  const fixture=await authSessionFixture('user');
  let written=false;
  const sql=async(parts,...params)=>{
-  const q=parts.join('?');
+  const q=parts.join('?').replace(/\s+/g,' ');
   if(q.includes('ecg_app_sessions'))return [fixture.user];
   if(q.includes('app_state'))return [{users:[{id:'user',role}]}];
   assert.match(q,/UPDATE ecg_staff.*WHERE id=\? AND xmin::text=\?/);

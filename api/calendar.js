@@ -130,6 +130,7 @@ async function readGoogleCalendarApi(calendarId, apiKey, serviceAccountConfigure
       throw new Error('Der Kalenderabruf konnte nicht vollständig abgeschlossen werden.');
     seenPages.add(body.nextPageToken);
     url.searchParams.set('pageToken', body.nextPageToken);
+    // eslint-disable-next-line no-constant-condition -- Pagination ends on an explicit break or error.
   } while (true);
   const events = items
     .map((item) => ({

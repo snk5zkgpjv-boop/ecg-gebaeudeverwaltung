@@ -112,6 +112,7 @@ export async function bookRoom(req, res, sql, getToken = serviceAccountAccessTok
       if (pages.has(body.nextPageToken)) throw new Error('Kalender-Konfliktprüfung unvollständig.');
       pages.add(body.nextPageToken);
       listUrl.searchParams.set('pageToken', body.nextPageToken);
+      // eslint-disable-next-line no-constant-condition -- Pagination ends on an explicit break or error.
     } while (true);
     if (conflicts.length)
       return res.status(409).json({ error: 'Der Raum ist im ausgewählten Zeitraum bereits belegt.' });
