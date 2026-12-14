@@ -47,7 +47,7 @@ sessions.delete(tokenHash(token));assert.equal(await sessionUser(request(res),sq
 // Exercise both real issuing handlers: they pass the verified credential and
 // reject issuance failure instead of claiming successful authentication.
 function load(path,extras){
- const ctx=vm.createContext({process:{env:{DATABASE_URL:'synthetic'}},ensureAuthSchema:async()=>{},ensureAuthRateLimitSchema:async()=>{},consumeAuthAttempt:async()=>true,clearAuthAttempts:async()=>{},clearLoginAttempts:async()=>{},hashPassword:()=>oldHash,...extras});
+ const ctx=vm.createContext({process:{env:{DATABASE_URL:'synthetic'}},ensureAuthSchema:async()=>{},ensureAuthRateLimitSchema:async()=>{},clientIpFromRequest:()=>"unknown",consumeAuthAttempt:async()=>({allowed:true}),clearAuthAttempts:async()=>{},clearLoginAttempts:async()=>{},hashPassword:()=>oldHash,...extras});
  vm.runInContext(fs.readFileSync(path,'utf8').replace(/import\s+[\s\S]*?\s+from\s+['\"][^'\"]+['\"];?/g,'').replace('export default ','').replace('export async function ','async function '),ctx);return ctx.handler;
 }
 let boundHash,issued=false;

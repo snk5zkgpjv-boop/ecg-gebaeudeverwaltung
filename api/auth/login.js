@@ -12,7 +12,7 @@ import {
 // accounts; timing must not disclose whether an address has a credential.
 const DUMMY_PASSWORD_HASH = hashPassword('no-account-matches-this-credential');
 
-export async function loginWithSql(req, res, sql) {
+export async function loginWithSql(req, res, sql, verify = verifyPassword) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Methode nicht erlaubt' });
 
   const email = String(req.body?.email || '').trim().toLowerCase();
@@ -21,21 +21,18 @@ export async function loginWithSql(req, res, sql) {
     return res.status(401).json({ error: 'E-Mail-Adresse oder Kennwort ist falsch.' });
   }
 
+  // Reserve before looking up credentials, including dummy checks. A blocked
+  // request must never test a password or advance the fixed window start.
+  const attempt = await consumeAuthAttempt(sql, 'login-ip', email, 5, 15, clientIpFromRequest(req), 30);
+  if (!attempt.allowed) {
+    res.setHeader('Retry-After', String(attempt.retryAfter));
+    return res.status(429).json({ error: 'Zu viele Anmeldeversuche. Bitte später erneut versuchen.' });
+  }
+
   const rows = await sql`SELECT * FROM ecg_app_users WHERE lower(email)=${email} AND active=true LIMIT 1`;
   const user = rows[0];
-  const passwordMatches = verifyPassword(password, user?.password_hash || DUMMY_PASSWORD_HASH);
+  const passwordMatches = verify(password, user?.password_hash || DUMMY_PASSWORD_HASH);
   if (!user || !passwordMatches) {
-    // Count only failed credentials. A valid password must remain usable even
-    // if a third party has saturated either of the failure-only buckets.
-    const clientIp = clientIpFromRequest(req);
-    const [localAllowed, globalAllowed] = await Promise.all([
-      consumeAuthAttempt(sql, 'login-ip', email, 5, 15, clientIp),
-      consumeAuthAttempt(sql, 'login-global', email, 30, 15),
-    ]);
-    if (!localAllowed || !globalAllowed) {
-      res.setHeader('Retry-After', '900');
-      return res.status(429).json({ error: 'Zu viele Anmeldeversuche. Bitte in 15 Minuten erneut versuchen.' });
-    }
     return res.status(401).json({ error: 'E-Mail-Adresse oder Kennwort ist falsch.' });
   }
 
