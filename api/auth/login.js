@@ -1,12 +1,6 @@
 import { neon } from '../../lib/db.js';
-import {
-  verifyPassword, hashPassword, createSession,
-  appState, profileFor, publicUser,
-} from '../../lib/auth.js';
-import {
-  consumeAuthAttempt, clearLoginAttempts,
-  clientIpFromRequest,
-} from '../../lib/auth-rate-limit.js';
+import { verifyPassword, hashPassword, createSession, appState, profileFor, publicUser } from '../../lib/auth.js';
+import { consumeAuthAttempt, clearLoginAttempts, clientIpFromRequest } from '../../lib/auth-rate-limit.js';
 
 // The same scrypt verification is performed for non-existent and inactive
 // accounts; timing must not disclose whether an address has a credential.
@@ -15,7 +9,9 @@ const DUMMY_PASSWORD_HASH = hashPassword('no-account-matches-this-credential');
 export async function loginWithSql(req, res, sql) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Methode nicht erlaubt' });
 
-  const email = String(req.body?.email || '').trim().toLowerCase();
+  const email = String(req.body?.email || '')
+    .trim()
+    .toLowerCase();
   const password = String(req.body?.password || '');
   if (!email || email.length > 254) {
     return res.status(401).json({ error: 'E-Mail-Adresse oder Kennwort ist falsch.' });
@@ -45,7 +41,7 @@ export async function loginWithSql(req, res, sql) {
     return res.status(403).json({ error: 'Dieses Konto ist nicht freigeschaltet.' });
   }
 
-  if (!await createSession(res, sql, user.id, user.password_hash)) {
+  if (!(await createSession(res, sql, user.id, user.password_hash))) {
     return res.status(401).json({ error: 'Der Zugang wurde zwischenzeitlich geändert. Bitte erneut anmelden.' });
   }
 

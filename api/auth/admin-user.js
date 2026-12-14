@@ -18,7 +18,9 @@ export default async function handler(req, res) {
   }
 
   const id = String(req.body?.appUserId || '');
-  const email = String(req.body?.email || '').trim().toLowerCase();
+  const email = String(req.body?.email || '')
+    .trim()
+    .toLowerCase();
   const name = String(req.body?.name || '').trim();
   const password = String(req.body?.temporaryPassword || '');
   const active = req.body?.active !== false;
@@ -26,13 +28,27 @@ export default async function handler(req, res) {
   if (!profile || profile.email?.toLowerCase() !== email) {
     return res.status(400).json({ error: 'Benutzerprofil zuerst speichern.' });
   }
-  if (auth.profile.role !== 'admin' && (['admin','elder','deacon','financeDeacon'].includes(profile.role) || profile.id === auth.profile.id || profile.permissions?.manageUsers === true || profile.permissions?.manageMembers === true || ['staffPastoral','staffBuilding','approvePastoral','approveBuilding'].some(key=>profile.permissions?.[key]))) {
-    return res.status(403).json({ error: 'Nur Administratoren dürfen Administratorkonten oder Benutzerverwalter ändern.' });
+  if (
+    auth.profile.role !== 'admin' &&
+    (['admin', 'elder', 'deacon', 'financeDeacon'].includes(profile.role) ||
+      profile.id === auth.profile.id ||
+      profile.permissions?.manageUsers === true ||
+      profile.permissions?.manageMembers === true ||
+      ['staffPastoral', 'staffBuilding', 'approvePastoral', 'approveBuilding'].some(
+        (key) => profile.permissions?.[key],
+      ))
+  ) {
+    return res
+      .status(403)
+      .json({ error: 'Nur Administratoren dürfen Administratorkonten oder Benutzerverwalter ändern.' });
   }
 
-  const rows = await sql`SELECT id,app_user_id,email FROM ecg_app_users WHERE app_user_id=${id} OR lower(email)=${email}`;
-  if (rows.length > 1 || rows.some(user => user.app_user_id !== id)) {
-    return res.status(409).json({ error: 'Diese E-Mail gehört zu einem anderen Benutzerkonto. Bestehende Konten dürfen nicht umgehängt werden.' });
+  const rows =
+    await sql`SELECT id,app_user_id,email FROM ecg_app_users WHERE app_user_id=${id} OR lower(email)=${email}`;
+  if (rows.length > 1 || rows.some((user) => user.app_user_id !== id)) {
+    return res.status(409).json({
+      error: 'Diese E-Mail gehört zu einem anderen Benutzerkonto. Bestehende Konten dürfen nicht umgehängt werden.',
+    });
   }
   if (rows[0]) {
     if (password && password.length < 10) {
@@ -55,7 +71,9 @@ export default async function handler(req, res) {
   }
 
   if (password.length < 10) {
-    return res.status(400).json({ error: 'Für neue Benutzer ist ein vorläufiges Kennwort mit mindestens 10 Zeichen nötig.' });
+    return res
+      .status(400)
+      .json({ error: 'Für neue Benutzer ist ein vorläufiges Kennwort mit mindestens 10 Zeichen nötig.' });
   }
   await sql`INSERT INTO ecg_app_users(app_user_id,email,name,password_hash,must_change_password,active) VALUES(${id},${email},${name},${hashPassword(password)},true,${active})`;
   await clearLoginAttempts(sql, email);
