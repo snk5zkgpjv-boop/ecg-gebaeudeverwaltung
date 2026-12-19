@@ -97,7 +97,7 @@ function workSectionView(section){
   case 'maengel':return issuesView(state.issues.filter(issue=>!issue.outdoorId));
   case 'grundrisse':return floorplanView();
   case 'benutzer':return userManagementView();
-  case 'arbeitszeit':return timeWorkCard()+button('showTimeReport()','Arbeitszeiten und Berichte öffnen');
+  case 'arbeitszeit':return timeWorkCard();
   case 'kalender':
    if(can('manageCalendar'))return calendarView();
    return readOnlyCalendar();

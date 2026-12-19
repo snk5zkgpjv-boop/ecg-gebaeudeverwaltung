@@ -1,12 +1,17 @@
+import {googleRoomIds} from '../lib/booking-rooms.js';
+import {bookingOAuth} from '../lib/booking-oauth.js';
+import {bookings} from '../lib/bookings.js';
 import { neon } from '../lib/db.js';
 import { requireUser } from '../lib/auth.js';
 import { serviceAccountAccessToken } from '../lib/google-calendar-token.js';
 
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store');
-  if(req.method!=='POST')return res.status(405).json({error:'Methode nicht erlaubt'});
+  if(req.method!=='POST'&&req.query?.bookings!=='1'&&!req.query?.oauth)return res.status(405).json({error:'Methode nicht erlaubt'});
   if(!process.env.DATABASE_URL)return res.status(503).json({error:'Datenbank nicht eingerichtet'});
   const sql=neon(process.env.DATABASE_URL);
+  if(req.query?.oauth)return bookingOAuth(req,res,sql);
+  if(req.query?.bookings==="1")return bookings(req,res,sql);
   const auth=await requireUser(req,res,sql);
   if(!auth)return;
   if(auth.profile.role==='technician'||!(auth.profile.role==='admin'||(auth.profile.permissions?.manageCalendar ?? auth.profile.role==='coordinator')))
@@ -48,7 +53,7 @@ export default async function handler(req,res){
       const body=await list.json();
       conflicts.push(...(body.items||[]).filter(ev=>
         ev.status!=='cancelled'&&ev.transparency!=='transparent'&&
-        (String(ev.location||'').trim().toLocaleLowerCase('de-DE')===String(room.name).trim().toLocaleLowerCase('de-DE') ||
+        (googleRoomIds(ev).includes(room.id)||String(ev.location||'').trim().toLocaleLowerCase('de-DE')===String(room.name).trim().toLocaleLowerCase('de-DE') ||
          (Array.isArray(room.calendarAliases)&&room.calendarAliases.some(a=>String(a).trim().toLocaleLowerCase('de-DE')===String(ev.location||'').trim().toLocaleLowerCase('de-DE')))) &&
         Date.parse(ev.start?.dateTime||ev.start?.date)<to&&Date.parse(ev.end?.dateTime||ev.end?.date)>from));
       if(!body.nextPageToken)break;

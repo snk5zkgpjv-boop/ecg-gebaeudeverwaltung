@@ -42,3 +42,31 @@ let printed='';c.window={ecgOpenDocumentWindow:()=>({document:{open(){},write(h)
 c.exportPersonalTimeWeeks(totals[0].monday);assert.ok(printed.includes('Arbeitszeitnachweis'));
 c.state.currentRole='technician';printed='';opened='';c.exportPersonalTimeWeeks();c.openPersonalTimeWeek(totals[0].monday);assert.equal(printed,'');assert.equal(opened,'');
 console.log('Wochen-Detailansicht, Exportfilter, Summengleichheit, HTML-Escaping und Technik-Sperre bestanden.');
+const ledger=[
+ entry('2026-09-14T06:00Z','2026-09-14T14:00Z'),
+ entry('2026-09-15T06:00Z','2026-09-15T11:00Z'),
+ {...entry('2026-09-16T08:00Z','2026-09-16T12:00Z'),volunteer:true},
+ entry('2026-09-17T06:00Z','2026-09-17T14:00Z','other'),
+ entry('2026-09-07T06:00Z','2026-09-07T13:00Z'),
+ entry('2026-09-21T06:00Z','2026-09-21T17:00Z'),
+ entry('2026-09-21T17:00Z',null),
+ entry('2025-12-01T04:00Z','2025-12-01T17:00Z')
+];
+const snapshot=JSON.stringify(ledger);
+const o=c.personalOvertime(ledger,'me',now);
+assert.equal(o.extra,3*3600000);
+assert.equal(o.worked,11*3600000);
+assert.equal(o.closed.length,1);
+assert.equal(c.personalOvertime(ledger,'other',now).extra,0);
+assert.equal(c.personalOvertime([], 'me',now).extra,0);
+assert.equal(JSON.stringify(ledger),snapshot);
+console.log('PASS overtime, isolated users, voluntary service, incomplete weeks and timers');
+const monthCheck=c.timeOverviewTotals([
+ entry('2026-09-30T21:30Z','2026-09-30T22:30Z'),
+ entry('2026-10-01T10:00Z','2026-10-01T11:00Z','other'),
+ {...entry('2026-10-01T08:00Z','2026-10-01T09:00Z'),volunteer:true}
+],'me',Date.parse('2026-10-01T12:00Z'));
+assert.equal(monthCheck.today,1800000);
+assert.equal(monthCheck.month,1800000);
+assert.equal(monthCheck.worked,3600000);
+assert.equal(monthCheck.voluntary,3600000);

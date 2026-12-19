@@ -12,6 +12,7 @@ const areaSections = {
   ['arbeitszeit','Zeiterfassung','personal'], ['system','Systemstatus','admin'], ['daten','Datensicherung','admin']
  ]],
  events: ['Veranstaltungen', [
+  ['buchungen','Raumbuchungen','booking'],
   ['wochenplan','Wochenplan als PDF','manageCalendar'], ['termine','Terminplanung & Abnahmen','manageCalendar'], ['vereinbarungen','Vereinbarungsvorlagen','admin']
  ]],
  kitchen: ['Küche', [
@@ -31,6 +32,7 @@ function sectionAllowed(right,user) {
  if(right==='financeDemo')return user.role==='admin'||user.role==='financeDeacon';
  if(right==='manageMembers')return user.role==='admin'||user.permissions?.manageMembers===true;
  if(user.role==='member')return right==='bankAccount';
+ if(right==='booking')return true;
  if(user.role==='admin')return true;
  if(right==='planned')return user.permissions?.viewFinance===true;
  if(right==='admin')return false;

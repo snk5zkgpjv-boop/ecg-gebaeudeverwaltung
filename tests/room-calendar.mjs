@@ -23,3 +23,16 @@ assert.equal(events[1].roomId,null);
 assert.equal(events[1].roomMatchStatus,'unknown');
 assert.equal(rooms[0].qrId,'qr-2');
 console.log('PASS room calendar matcher');
+
+import {attachBookingRooms} from '../lib/booking-rooms.js';
+import vm from 'node:vm';
+import fs from 'node:fs';
+const eventId='ec6'+'a'.repeat(32);
+const synced=[{googleId:eventId+'@google.com',end:new Date(Date.now()-1000).toISOString()}];
+await attachBookingRooms(async()=>[{event_id:eventId,room_id:'frei',extra_rooms:['raum-2']}],synced,rooms);
+assert.deepEqual(synced[0].roomIds,['frei','raum-2']);
+const html=fs.readFileSync('index.html','utf8');
+const tasks=vm.runInNewContext(html.slice(html.indexOf('function generatedEventTasks()'),html.indexOf('function upcomingEvents('))+';generatedEventTasks()',{
+ state:{rooms,calendarEvents:synced},eventRuleFor:()=>null,calendarDayKey:s=>s.slice(0,10)
+});
+assert.equal(tasks.map(t=>t.room.id).join(','),'frei,raum-2');

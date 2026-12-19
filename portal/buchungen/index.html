@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raumbuchungen · ECG</title><link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script><link rel="stylesheet" href="/assets/typography.css"></head>
+<body><main><a href="/portal/#events">← Veranstaltungen</a>
+<h1>Raumbuchungen</h1>
+<p id="info" role="status">Anfragen werden geladen …</p>
+<a id="signin" hidden href="/?einstieg=portal">Zur Anmeldung · danach Veranstaltungen → Raumbuchungen wählen</a>
+<div id="content" hidden>
+<p id="mode"></p>
+<section id="google" hidden><h2>ECG Termine/Räume/Gemeindebus</h2><p id="googleState"></p><button id="connect">Google-Konto verbinden</button><button id="disconnect" class="light">Verbindung trennen</button></section>
+<form id="request">
+<h2>Räume anfragen</h2>
+<fieldset><legend>Räume auswählen</legend>
+<div id="rooms"></div><p id="selection" aria-live="polite"></p></fieldset>
+<label>Nutzungsart<select name="kind" required><option value="internal">Gemeindeveranstaltung</option><option value="private">Private Feier</option><option value="wedding">Private Feier · Hochzeit</option></select></label>
+<fieldset id="privateFields" hidden disabled><legend>Angaben zur Feier</legend>
+<label>Erwartete Personenanzahl<input name="count" required type="number" min="1" step="1" inputmode="numeric"></label>
+<label>Anlass der Feier<input name="reason" required maxlength="160" placeholder="z. B. runder Geburtstag"></label></fieldset>
+<label>Veranstaltung<input name="title" required maxlength="140" placeholder="z. B. Teamtreffen"></label>
+<div class="dates"><label>Von<input name="start" type="datetime-local" required></label>
+<label>Bis<input name="end" type="datetime-local" required></label></div>
+<p>Ortszeit Hussenhofen. Plane Aufbau und Abbau mit ein. Erst die Bestätigung reserviert alle gewählten Räume verbindlich.</p>
+<button>Anfrage senden</button>
+</form>
+<label>Ansicht<select id="view"><option value="list">Alle Anfragen</option><option value="calendar">Veranstaltungskalender · bestätigte Buchungen</option></select></label>
+<div class="bar"><h2 id="heading">Meine Anfragen</h2><button class="light" id="reload">Aktualisieren</button></div>
+<div id="list"></div></div><dialog id="viewer"><form method="dialog"><button>← Zurück zu den Buchungen</button></form><iframe title="Nutzungsvereinbarung"></iframe></dialog></main></body></html>

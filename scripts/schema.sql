@@ -204,3 +204,31 @@ CREATE TABLE IF NOT EXISTS ecg_split_migration_checks (
   kitchen_photo_count integer NOT NULL,
   status text NOT NULL DEFAULT 'shadow' CHECK(status IN ('shadow','verified'))
 );
+
+CREATE TABLE IF NOT EXISTS ecg_bookings(
+ id uuid PRIMARY KEY, owner_id text NOT NULL, room_id text NOT NULL, title text NOT NULL,
+ starts timestamptz NOT NULL, ends timestamptz NOT NULL CHECK(ends>starts),
+ status text NOT NULL DEFAULT 'pending', note text NOT NULL DEFAULT '',
+ version int NOT NULL DEFAULT 0, updated timestamptz NOT NULL DEFAULT now(),
+ history jsonb NOT NULL DEFAULT '[]', calendar text, event_id text,
+ EXCLUDE USING gist (int8range(hashtext(room_id)::bigint,hashtext(room_id)::bigint,'[]') WITH &&,
+ tstzrange(starts,ends,'[)') WITH &&) WHERE(status IN ('syncing','failed','confirmed'))
+ );
+ALTER TABLE ecg_bookings ADD COLUMN IF NOT EXISTS party jsonb NOT NULL DEFAULT '{}'::jsonb;
+CREATE TABLE IF NOT EXISTS ecg_booking_oauth (
+ calendar_id text PRIMARY KEY, connected_by text NOT NULL,
+ encrypted_token text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE ecg_bookings ADD COLUMN IF NOT EXISTS extra_rooms text[] NOT NULL DEFAULT '{}';
+CREATE OR REPLACE FUNCTION ecg_room_ranges(ids text[]) RETURNS int8multirange
+LANGUAGE sql IMMUTABLE STRICT AS $$
+ SELECT range_agg(int8range(hashtext(r)::bigint,hashtext(r)::bigint,'[]')) FROM unnest(ids) AS t(r)
+$$;
+DO $$
+BEGIN
+ IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid='ecg_bookings'::regclass AND conname='ecg_booking_rooms_overlap') THEN
+  ALTER TABLE ecg_bookings ADD CONSTRAINT ecg_booking_rooms_overlap EXCLUDE USING gist
+   (ecg_room_ranges(array_prepend(room_id,extra_rooms)) WITH &&, tstzrange(starts,ends,'[)') WITH &&)
+   WHERE (status IN ('syncing','failed','confirmed'));
+ END IF;
+END $$;

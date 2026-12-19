@@ -75,5 +75,5 @@ try{
   }
  }
  assert.ok(count>=50,'too few statements checked: '+count);
- console.log('PASS: '+count+' live API/lib SQL template statements PREPARE against canonical 18-table schema; '+ignored+' DDL/Neon Auth helpers excluded. Synthetic only.');
+ console.log('PASS: '+count+' live API/lib SQL template statements PREPARE against canonical 20-table schema; '+ignored+' DDL/Neon Auth helpers excluded. Synthetic only.');
 }finally{await db.close();}

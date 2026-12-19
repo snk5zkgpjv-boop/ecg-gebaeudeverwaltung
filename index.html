@@ -170,7 +170,7 @@ color:#202124;border-top:4px solid var(--accent);min-height:150px;display:flex;f
  .stats>.stat,.inventory-grid>.card,.maintenance-grid>.card,.loan-grid>.card,.quick-admin>*,.kitchen-devices>.btn{min-width:0;overflow-wrap:anywhere;hyphens:auto}
 }
 </style>
-<link rel="stylesheet" href="/assets/typography.css"></head>
+<link rel="stylesheet" href="/assets/typography.css"><link rel="stylesheet" href="/assets/time-overview.css?v=1"></head>
 <body>
   <section id="startup" hidden style="max-width:32rem;margin:12vh auto;padding:24px">
     <h1>ECG Gebäudeverwaltung</h1>
@@ -208,7 +208,7 @@ const nowISO=()=>new Date().toISOString();
 const intervals={daily:'täglich',weekly:'wöchentlich',biweekly:'14-tägig',monthly:'monatlich',quarterly:'vierteljährlich',semiannual:'halbjährlich',annual:'jährlich',asneeded:'bei Bedarf',afteruse:'nach Nutzung',afterevent:'nach Veranstaltung'};
 const leadershipPresets={elder:{manageRooms:true,manageTasks:true,manageInventory:true,manageCalendar:true,manageIssues:true,manageUsers:true,manageMembers:true,staffPastoral:true,approvePastoral:true,staffBuilding:true,approveBuilding:true,viewFinance:true,viewMaintenance:true},deacon:{viewCalendar:true,viewMaintenance:true},financeDeacon:{viewCalendar:true,viewFinance:true,staffBuilding:true}};
 const roleLabels={elder:'Ältester / Pastor',deacon:'Diakon',financeDeacon:'Diakon Finanzen',member:'Mitglied',admin:'Admin',coordinator:'Objektleitung',cleaner:'Putzkraft',backup:'Vertretung',volunteer:'Ehrenamtlich',technician:'Technik'};
-const permissionLabels={buildingDeputy:'Diakonie Gebäude: Hausmeistervertretung (mit Gebäude-Teamrecht)',viewFinance:'Finanzbereich sehen',viewCalendar:'Kalender lesen',staffPastoral:'Personal: Pastoren & Älteste',approvePastoral:'Abwesenheiten freigeben: Pastoren & Älteste',staffBuilding:'Personal: Hausmeister & Reinigung',approveBuilding:'Abwesenheiten freigeben: Hausmeister & Reinigung',manageMembers:'Mitgliederverwaltung und Import',manageRooms:'Räume anlegen und bearbeiten',manageTasks:'Aufgaben und Putzpläne verwalten',manageInventory:'Inventar und Lagerorte verwalten',manageCalendar:'Kalender und Veranstaltungen verwalten',manageIssues:'Mängel verwalten',useAI:'KI-Bilderkennung verwenden',viewMaintenance:'Technik und Wartungen sehen',manageMaintenance:'Technik und Wartungen bearbeiten',viewAllTimes:'Zeiten nur nach persönlicher Freigabe sichtbar',manageUsers:'Benutzer verwalten'};
+const permissionLabels={approveBookings:'Raumbuchungen genehmigen',buildingDeputy:'Diakonie Gebäude: Hausmeistervertretung (mit Gebäude-Teamrecht)',viewFinance:'Finanzbereich sehen',viewCalendar:'Kalender lesen',staffPastoral:'Personal: Pastoren & Älteste',approvePastoral:'Abwesenheiten freigeben: Pastoren & Älteste',staffBuilding:'Personal: Hausmeister & Reinigung',approveBuilding:'Abwesenheiten freigeben: Hausmeister & Reinigung',manageMembers:'Mitgliederverwaltung und Import',manageRooms:'Räume anlegen und bearbeiten',manageTasks:'Aufgaben und Putzpläne verwalten',manageInventory:'Inventar und Lagerorte verwalten',manageCalendar:'Kalender und Veranstaltungen verwalten',manageIssues:'Mängel verwalten',useAI:'KI-Bilderkennung verwenden',viewMaintenance:'Technik und Wartungen sehen',manageMaintenance:'Technik und Wartungen bearbeiten',viewAllTimes:'Zeiten nur nach persönlicher Freigabe sichtbar',manageUsers:'Benutzer verwalten'};
 const coordinatorDefaults={manageRooms:true,manageTasks:true,manageInventory:true,manageCalendar:true,manageIssues:true,useAI:true,viewMaintenance:false,manageMaintenance:false,viewAllTimes:false,manageUsers:false};
 function can(key){if(state.currentRole==='technician')return ['viewMaintenance','manageMaintenance','manageInventory'].includes(key);if(state.currentRole==='admin')return true;const u=currentUser();return u?.permissions?.[key]??(state.currentRole==='coordinator'?coordinatorDefaults[key]===true:state.currentRole==='technician'&&['viewMaintenance','manageMaintenance'].includes(key))}
 const ECG_CALENDAR_ID='';
@@ -423,17 +423,19 @@ function generatedEventTasks(){
    if(ev.cancelled||/fällt aus|abgesagt|entfällt/i.test(ev.title||''))continue;
    const end=new Date(ev.end).getTime();
    if(!Number.isFinite(end)||end>now||now-end>lookback||!ev.roomId)continue;
-   const room=state.rooms.find(r=>r.id===ev.roomId);
-   if(!room)continue;
-   const day=calendarDayKey(ev.end);
-   const stamp=new Date(day+'T12:00:00Z');
-   const wd=(stamp.getUTCDay()+6)%7;
-   stamp.setUTCDate(stamp.getUTCDate()-wd);
-   const week=stamp.toISOString().slice(0,10);
-   const id='room-use__'+room.id+'__'+week;
-   const previous=pending.get(id);
-   if(!previous||new Date(previous.event.end)<new Date(ev.end))
-     pending.set(id,{id,title:'Raum nach Nutzung kontrollieren; bei Bedarf reinigen',room,event:ev,rule:null,interval:'afterevent',status:'open'});
+   for(const roomId of (Array.isArray(ev.roomIds)?ev.roomIds:[ev.roomId])){
+     const room=state.rooms.find(r=>r.id===roomId);
+     if(!room)continue;
+     const day=calendarDayKey(ev.end);
+     const stamp=new Date(day+'T12:00:00Z');
+     const wd=(stamp.getUTCDay()+6)%7;
+     stamp.setUTCDate(stamp.getUTCDate()-wd);
+     const week=stamp.toISOString().slice(0,10);
+     const id='room-use__'+room.id+'__'+week;
+     const previous=pending.get(id);
+     if(!previous||new Date(previous.event.end)<new Date(ev.end))
+       pending.set(id,{id,title:'Raum nach Nutzung kontrollieren; bei Bedarf reinigen',room,event:ev,rule:null,interval:'afterevent',status:'open'});
+   }
  }
  out.push(...[...pending.values()].filter(task=>!state.eventTaskDone?.[task.id]));
  return out
@@ -489,18 +491,20 @@ function timeElapsed(){
 }
 function fmtDuration(ms){return timeSummaryDuration(ms)}
 function timeWorkCard(){
-  const u=currentUser();
-  const timer=state.timeRunning?.userId===state.currentUserId?state.timeRunning:null;
-  const recent=recentPersonalTimeEntries(state.timeEntries,state.currentUserId);
-  return `${state.currentRole!=='technician'?`<div class="section-title"><h2>Zeiterfassung</h2></div>
-  <div class="card timer-card">${timeSaveStatusHtml()}<button class="btn primary" onclick="openManualTimeEntry()">Arbeitszeit nachtragen</button><button class="btn soft" onclick="openVoiceTime()">🎙 Arbeitszeit einsprechen / nachtragen</button>
-    ${u?`<div class="row wrap"><div><div class="task-title">${esc(u.name)}</div><div class="meta">${esc(u.email||'lokales Profil')} · ${esc(roleLabels[u.role])}</div></div><div class="spacer"></div>${timer?`<div class="timer-time" id="liveTimer">${fmtDuration(timeElapsed())}</div>`:''}</div>
-    ${timer?`<div class="notice"><b>${esc(timeEntryLabel(timer))}</b><br>Gestartet ${new Date(timer.start).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}${timer.note?` · ${esc(timer.note)}`:''}</div><button class="btn danger" onclick="stopTime()">Arbeitszeit beenden</button>`:
-    `<div class="formgrid"><div class="field wide"><label>Bereich / Raum</label><select id="timeRoom"><option value="">Allgemein / kein Raum</option>${state.rooms.slice().sort((a,b)=>floorSortKey(a.floor)-floorSortKey(b.floor)||a.name.localeCompare(b.name,'de')).map(r=>`<option value="${r.id}">${esc(r.floor)} – ${esc(r.name)}</option>`).join('')}</select></div><div class="field wide"><label>Tätigkeit / Bemerkung (optional)</label><input id="timeNote" placeholder="z. B. Grundreinigung, Auffüllen, Reparatur…"></div></div><button class="btn primary" onclick="startTime()">Arbeitszeit starten</button>`}`:
-    `<div class="notice">Für die Zeiterfassung zuerst einen Benutzer auswählen.</div>`}
-    ${recent.length?`<div><div class="meta" style="margin-bottom:6px">Letzte Einträge</div>${recent.map(e=>{const eu=state.users.find(x=>x.id===e.userId);return `<div class="task"><div></div><div><div class="task-title">${esc(timeEntryLabel(e))}</div><small>${esc(eu?.name||'Benutzer')} · ${new Date(e.start).toLocaleString('de-DE')} · ${fmtDuration(new Date(e.end)-new Date(e.start))}${e.note?` · ${esc(e.note)}`:''}</small></div></div>`}).join('')}</div>`:''}
-  </div>
-  `:''}`;
+ if(state.currentRole==='technician')return '';
+ const u=currentUser(),timer=state.timeRunning?.userId===state.currentUserId?state.timeRunning:null;
+ const recent=recentPersonalTimeEntries(state.timeEntries,state.currentUserId);
+ const stamp=value=>new Date(value).toLocaleString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+ return `${typeof currentSection==='function'&&currentSection()?.id==='arbeitszeit'?'':'<h2>Zeiterfassung</h2>'}
+ ${timeSaveStatusHtml()}<div class="time-panel">${timeOverviewHtml()}
+ <div class="time-actions">
+ ${!u?'Bitte zuerst einen Benutzer auswählen.':timer?`<div class="timer-time" id="liveTimer">${fmtDuration(timeElapsed())}</div><div class="notice"><b>${esc(timeEntryLabel(timer))}</b><br>Gestartet ${new Date(timer.start).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}${timer.note?` · ${esc(timer.note)}`:''}</div><button class="btn danger" onclick="stopTime()">Arbeitszeit beenden</button><small>Wird nach dem Beenden mitgezählt.</small>`:`
+ <button class="btn primary" onclick="startTime()">Arbeitszeit starten</button>`}
+ <div class="hours-buttons"><button class="btn soft" onclick="openManualTimeEntry()">Nachtragen</button><button class="btn soft" onclick="openVoiceTime()">Einsprechen</button></div>
+ ${u&&!timer?`<details><summary>Raum und Tätigkeit zum Timer</summary><div class="formgrid"><div class="field wide"><label>Bereich / Raum</label><select id="timeRoom"><option value="">Allgemein / kein Raum</option>${state.rooms.slice().sort((a,b)=>floorSortKey(a.floor)-floorSortKey(b.floor)||a.name.localeCompare(b.name,'de')).map(r=>`<option value="${r.id}">${esc(r.floor)} – ${esc(r.name)}</option>`).join('')}</select></div><div class="field wide"><label>Tätigkeit / Bemerkung (optional)</label><input id="timeNote" placeholder="z. B. Grundreinigung, Auffüllen, Reparatur…"></div></div></details>`:''}
+ <button class="btn" onclick="showTimeReport()">Wochenberichte und Ausgleich</button>
+ </div>
+ <section class="hours-recent"><h3>Letzte Buchungen</h3>${recent.map(e=>`<div class="hours-line"><div><b>${esc(timeEntryLabel(e))}</b><small>${stamp(e.start)}${e.volunteer?' · freiwillig':''}${e.note?' · '+esc(e.note):''}</small></div><strong>${overviewDuration(Date.parse(e.end)-Date.parse(e.start))}</strong></div>`).join('')||'Noch keine abgeschlossenen Buchungen.'}</section></div>`;
 }
 function dashboard(){
   const s=stats(),eventTasks=generatedEventTasks(),dueTasks=[...allTasks().filter(x=>due(x)),...eventTasks],dueGroups=groupDueTasksByFloor(dueTasks),u=currentUser(),upcoming=upcomingEvents(5);
@@ -1218,7 +1222,7 @@ function showLoginGate(message=''){
  if(state.timeRunning){try{rememberAccountTimer();}catch{}}
  clearAccountView();
  document.getElementById('authGate')?.remove();
- document.body.insertAdjacentHTML('beforeend',`<div class="auth-gate" id="authGate"><div class="auth-card"><div style="text-align:center"><img src="/willkommen/ecg-wortmarke.png" alt="Evangeliums-Christengemeinde" style="max-width:100%;width:240px;background:white;border-radius:8px;padding:12px"><h2>ECG-App</h2><p>E-Mail-Adresse und Kennwort</p></div><div class="field"><label for="loginEmail">E-Mail-Adresse</label><input id="loginEmail" type="email" autocomplete="email"></div><div class="field" style="margin-top:10px"><label for="loginPassword">Kennwort</label><input id="loginPassword" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')loginWithPassword()"></div><button class="btn primary" style="width:100%;margin-top:12px" onclick="loginWithPassword()">Anmelden</button><button class="btn" style="width:100%;margin-top:8px" onclick="forgotPassword()">Kennwort vergessen</button><div class="auth-status" id="authStatus">${esc(message)}</div></div></div>`)
+ document.body.insertAdjacentHTML('beforeend',`<div class="auth-gate" id="authGate"><div class="auth-card"><div style="text-align:center"><img src="/willkommen/ecg-wortmarke.png" alt="Evangeliums-Christengemeinde" style="max-width:100%;width:240px;background:white;border-radius:8px;padding:12px"><h2>ECG-App</h2><p>E-Mail-Adresse und Kennwort</p></div><div class="field"><label for="loginEmail">E-Mail-Adresse</label><input id="loginEmail" type="email" autocomplete="email"></div><div class="field" style="margin-top:10px"><label for="loginPassword">Kennwort</label><input id="loginPassword" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')loginWithPassword()"></div><button class="btn primary" style="width:100%;margin-top:12px" onclick="loginWithPassword()">Anmelden</button><button class="btn" style="width:100%;margin-top:8px" onclick="forgotPassword()">Kennwort vergessen</button><a href="https://ecg-app-testbetrieb-26.vercel.app/?einstieg=portal" rel="noreferrer" style="display:block;text-align:center;padding:12px 0;color:inherit;text-decoration:underline">Testbetrieb mit Musterdaten öffnen</a><div class="auth-status" id="authStatus">${esc(message)}</div></div></div>`)
 }
 window.accountDialog=()=>{const u=currentUser();modal(`<h2>Mein Konto</h2><div class="card" style="box-shadow:none">${userSummaryCard(u)}</div><p class="meta">Du bleibst auf diesem Gerät angemeldet, bis du dich bewusst abmeldest oder die Sitzung ungültig wird.</p><div class="row wrap" style="margin-top:12px">${state.currentRole==='admin'?`<button class="btn" onclick="closeModal();showUserManagement()">Benutzerverwaltung</button>`:''}<button class="btn danger" onclick="signOutApp()">Abmelden</button><button class="btn" onclick="closeModal()">Schließen</button></div>`)};
 window.editUser=id=>{
@@ -1274,7 +1278,7 @@ window.deleteUser=id=>{
  if(!hasHistory&&!confirm(`${u.name} wirklich löschen?`))return;
  state.users=state.users.filter(x=>x.id!==id);save();closeModal();showUserManagement()
 };
-function renderTimeReport(target=null){if(target&&!target.isConnected)return;return modal(`<h2>Zeiterfassung</h2>${timeSaveStatusHtml()}<button class="btn primary" style="margin-bottom:12px" onclick="openManualTimeEntry()">Arbeitszeit nachtragen</button><button class="btn primary" style="margin-bottom:12px" onclick="openVoiceTime()">🎙 Arbeitszeit einsprechen / nachtragen</button><div class="card" style="box-shadow:none;margin-bottom:12px"><label><input id="shareMyTimes" type="checkbox" ${state.myTimeSharing===true?'checked':''} onchange="setTimeSharing(this)" ${timeSharingBusy?'disabled':''}> Meine Zeiten für andere Benutzer sichtbar machen</label><p class="meta">Mit Haken können alle angemeldeten Benutzer deine erfassten Zeiten einschließlich Tätigkeit und Bemerkung lesen. Ohne Haken sind sie nur für dich sichtbar. Bearbeiten und Löschen bleiben dir vorbehalten. Die Freigabe gilt auch für bisherige Einträge.</p><div id="timeSharingMessage" class="meta" role="status"></div></div>${personalTimeSummaryHtml()}<h3 style="margin-top:24px">Meine und freigegebene Zeiten – Einzelbuchungen</h3><div class="card" style="box-shadow:none">${(state.timeEntries||[]).length?state.timeEntries.map(e=>{const u=(state.users||[]).find(x=>x.id===e.userId)||(state.sharedTimeUsers||[]).find(x=>x.id===e.userId);return `<div class="task"><div></div><div><div class="task-title">${esc(timeEntryLabel(e))}</div><small>${esc(u?.name||'Benutzer')}${u?.email?` · ${esc(u.email)}`:''} · ${new Date(e.start).toLocaleString('de-DE')} – ${new Date(e.end).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} · ${fmtDuration(new Date(e.end)-new Date(e.start))}${e.note?` · ${esc(e.note)}`:''}${e.volunteer?' · freiwilliger Dienst':''}</small>${e.userId===state.currentUserId?`<div class="row" style="margin-top:7px"><button class="btn tiny" onclick="editTimeEntry('${e.id}')">Bearbeiten</button><button class="btn tiny danger" onclick="deleteTimeEntry('${e.id}')">Löschen</button></div>`:''}</div></div>`}).join(''):'<div class="empty">Noch keine Arbeitszeiten erfasst.</div>'}</div><div class="row" style="margin-top:12px"><button class="btn" onclick="closeModal()">Schließen</button></div>`,target)}
+function renderTimeReport(target=null){if(target&&!target.isConnected)return;return modal(`<h2>Zeiterfassung</h2>${timeSaveStatusHtml()}<button class="btn primary" style="margin-bottom:12px" onclick="openManualTimeEntry()">Arbeitszeit nachtragen</button><button class="btn primary" style="margin-bottom:12px" onclick="openVoiceTime()">🎙 Arbeitszeit einsprechen / nachtragen</button><details><summary>Meine Zeiten · <span id="sharingLabel">${state.myTimeSharing?"Für andere freigegeben":"Privat"}</span></summary><div class="card" style="box-shadow:none;margin-bottom:12px"><label><input id="shareMyTimes" type="checkbox" ${state.myTimeSharing===true?'checked':''} onchange="setTimeSharing(this)" ${timeSharingBusy?'disabled':''}> Meine Zeiten für andere Benutzer sichtbar machen</label><p class="meta">Mit Haken können alle angemeldeten Benutzer deine erfassten Zeiten einschließlich Tätigkeit und Bemerkung lesen. Ohne Haken sind sie nur für dich sichtbar. Bearbeiten und Löschen bleiben dir vorbehalten. Die Freigabe gilt auch für bisherige Einträge.</p></div></details><div id="timeSharingMessage" class="meta" role="status"></div>${personalTimeSummaryHtml()}<details><summary>Alle eigenen und freigegebenen Buchungen</summary><div class="card" style="box-shadow:none">${(state.timeEntries||[]).length?state.timeEntries.map(e=>{const u=(state.users||[]).find(x=>x.id===e.userId)||(state.sharedTimeUsers||[]).find(x=>x.id===e.userId);return `<div class="task"><div></div><div><div class="task-title">${esc(timeEntryLabel(e))}</div><small>${esc(u?.name||'Benutzer')}${u?.email?` · ${esc(u.email)}`:''} · ${new Date(e.start).toLocaleString('de-DE')} – ${new Date(e.end).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} · ${fmtDuration(new Date(e.end)-new Date(e.start))}${e.note?` · ${esc(e.note)}`:''}${e.volunteer?' · freiwilliger Dienst':''}</small>${e.userId===state.currentUserId?`<div class="row" style="margin-top:7px"><button class="btn tiny" onclick="editTimeEntry('${e.id}')">Bearbeiten</button><button class="btn tiny danger" onclick="deleteTimeEntry('${e.id}')">Löschen</button></div>`:''}</div></div>`}).join(''):'<div class="empty">Noch keine Arbeitszeiten erfasst.</div>'}</div></details><div class="row" style="margin-top:12px"><button class="btn" onclick="closeModal()">Schließen</button></div>`,target)}
 
 let timeSharingBusy=false;
 window.setTimeSharing=async input=>{
@@ -1289,6 +1293,7 @@ window.setTimeSharing=async input=>{
   if(!r.ok)throw new Error('Die Sichtbarkeit konnte nicht gespeichert werden. Bitte erneut versuchen.');
   const result=await r.json();if(authSession!==session||state.currentUserId!==owner)return;state.myTimeSharing=result.shareTimes===true;
   input.checked=state.myTimeSharing;
+  const label=document.getElementById('sharingLabel');if(label)label.textContent=state.myTimeSharing?'Für andere freigegeben':'Privat';
   if(message)message.textContent=state.myTimeSharing?'Gespeichert: Deine Zeiten sind freigegeben.':'Gespeichert: Deine Zeiten sind nur für dich sichtbar.';
  }catch(error){input.checked=previous;if(message)message.textContent=error.message}
  finally{timeSharingBusy=false;input.disabled=false}
@@ -1392,10 +1397,10 @@ async function bootAuth(){
 <link rel="stylesheet" href="/assets/run-sheet.css">
 <script src="/assets/maintenance-tools.js?v=1"></script>
 <script src="/assets/maintenance-documents.js?v=1"></script>
-<script src="/assets/time-summary.js?v=4"></script>
+<script src="/assets/time-summary.js?v=7"></script>
 <script src="/assets/time-save.js?v=1"></script>
 <script src="/assets/time-voice.js?v=3"></script>
-<script src="/assets/portal-areas.js"></script><script src="/assets/work-sections.js"></script><script src="/assets/work-navigation.js"></script><script src="/assets/dialog-accessibility.js"></script>
+<script src="/assets/portal-areas.js"></script><script src="/assets/work-sections.js?v=2"></script><script src="/assets/work-navigation.js"></script><script src="/assets/dialog-accessibility.js"></script>
 <script>window.addEventListener('storage',event=>{if(event.key==='ecgAccountChanged')showLoginGate('Das Konto wurde in einem anderen Fenster gewechselt. Bitte erneut anmelden.');});bootAuth();</script>
 </body>
 </html>

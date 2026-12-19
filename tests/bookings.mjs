@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+import {createSession,hashPassword} from '../lib/auth.js';
+import {bookings} from '../lib/bookings.js';
+import {googleBookings} from '../lib/booking-google.js';
+const db=new PGlite(),sql=async(strings,...values)=>{let query=strings[0];values.forEach((v,i)=>query+='$'+(i+1)+strings[i+1]);return(await db.query(query,values)).rows;};
+const response=()=>({code:200,headers:{},setHeader(k,v){this.headers[k]=v},status(c){this.code=c;return this},json(b){this.body=b;return this}});
+try{
+ await db.exec(readFileSync('scripts/schema.sql','utf8'));
+ await sql`INSERT INTO app_state(id,data) VALUES('main',${JSON.stringify({users:[{id:'one',role:'cleaner',active:true},{id:'two',role:'admin',active:true}],rooms:[{id:'keep',name:'Saal'},{id:'second',name:'Küche'}]})}::jsonb)`;
+ const cookies={};for(const id of ['one','two']){const hash=hashPassword('synthetic-password');const [user]=await sql`INSERT INTO ecg_app_users(app_user_id,email,name,password_hash,must_change_password) VALUES(${id},${id+'@example.test'},${id},${hash},false) RETURNING id`;const res=response();await createSession(res,sql,user.id,hash);cookies[id]=res.headers['Set-Cookie'].split(';')[0];}
+ const run=async(id,body,header=id)=>{const res=response();await bookings({method:body?'POST':'GET',headers:{'content-type':'application/json',cookie:cookies[id]||'','x-ecg-user-id':header},body},res,sql,adapter);return res;};
+ let calls=0;
+ const adapter={calendar:'testing',async sync(){calls++;if(calls===1)throw Error('offline');return 'evt'}};
+ const create=()=>({id:crypto.randomUUID(),room:'keep',title:'Probe',action:'create',start:'2099-01-01T10:00:00Z',end:'2099-01-01T12:00:00Z'});
+ const a=create(),b=create(),c=create();
+ assert.equal((await run('unknown')).code,401);
+ assert.equal((await run('one',a,'two')).code,409);
+ assert.equal((await run('one',a)).code,200);
+ assert.equal((await run('one',a)).code,409);
+ assert.equal((await run('one',b)).code,200);
+ assert.equal((await run('two',c)).code,200);
+ assert.equal((await run('one')).body.items.length,2);
+ const act=(id,action,version=0,note='')=>({id,action,version,note});
+ assert.equal((await run('two',act(c.id,'approve'))).code,403);
+ assert.equal((await run('one',act(a.id,'approve'))).code,403);
+ assert.equal((await run('two',act(a.id,'question',0,'Wann?'))).code,200);
+ assert.equal((await run('one',act(a.id,'answer',1,'Jetzt'))).code,200);
+ assert.equal((await run('two',act(a.id,'approve'))).code,409);
+ assert.equal((await run('two',act(a.id,'approve',2))).body.items[0].status,'failed');
+ assert.equal((await run('two',act(b.id,'approve'))).code,409);
+ assert.equal((await run('two',act(a.id,'retry',4))).body.items[0].status,'confirmed');
+ assert.equal((await run('one',create())).code,409);
+ assert.equal((await run('two',act(b.id,'reject',0,'Belegt'))).code,200);
+ assert.equal((await run('two',act(c.id,'withdraw'))).code,200);
+ assert.equal(calls,2);
+ const party={kind:'wedding',reason:'Hochzeitsfeier',count:80};
+ const w={...create(),roomIds:['keep','second'],start:'2099-01-02T10:00:00Z',end:'2099-01-02T14:00:00Z',party};
+ for(const bad of [{count:0},{count:1.5},{reason:' '},{kind:'other'}])
+  assert.equal((await run('one',{...w,party:{...party,...bad}})).code,400);
+ for(const roomIds of [[],['keep','keep'],['keep','missing'],'keep',null])
+  assert.equal((await run('one',{...w,roomIds})).code,400);
+ const single={...create(),start:w.start,end:w.end,room:'second'};
+ assert.equal((await run('one',single)).code,200);
+ assert.deepEqual((await run('one',w)).body.items[0].roomIds,w.roomIds);
+ const approval=await run('two',act(w.id,'approve'));
+ assert.equal(approval.body.items[0].agreement.deposit,300);
+ assert.equal((await run('one')).body.items[0].agreement,null);
+ assert.equal((await run('two',act(single.id,'approve'))).code,409);
+ assert.equal((await run('one',{...single,id:crypto.randomUUID()})).code,409);
+ const doc={...act(w.id,'agreement',2),docVersion:0,fee:90,caretaker:'Test',name:'Paar',cleaning:'Schrank'};
+ assert.equal((await run('one',doc)).code,403);
+ assert.equal((await run('two',doc)).code,400);
+ doc.feeNote='Testtarif';
+ const saved=await run('two',doc);
+ assert.equal(saved.code,200,JSON.stringify(saved.body));
+ assert.equal(saved.body.document.deposit,300);
+ assert.deepEqual(saved.body.document.roomIds,w.roomIds);
+ assert.match(saved.body.document.notes,/80/);
+ assert.equal((await run('two',doc)).code,409);
+ assert.equal((await run('two')).body.items[0].agreement.saved.bookingId,w.id);
+ const rooms=[{id:'keep',name:'Saal'},{id:'second',name:'Küche'}],row={...a,starts:a.start,ends:a.end,room_id:a.room};
+ let inserted,events=[],writes=0;
+ const google=googleBookings({GOOGLE_CALENDAR_ID:'testing',GOOGLE_CALENDAR_WRITE_ENABLED:'true'},async(url,opts)=>{
+  if(opts.method==='POST'){writes++;inserted={...JSON.parse(opts.body),status:'confirmed'};return Response.json(inserted)}
+  if(url.includes('?'))return Response.json({items:events});
+  return inserted?Response.json(inserted):new Response(null,{status:404});
+ },async()=>'synthetic');
+ events=[{location:'Saal'}];await assert.rejects(google.sync(row,rooms),/conflict/);
+ events=[];assert.equal(await google.sync(row,rooms),await google.sync(row,rooms));assert.equal(writes,1);
+ inserted=null;
+ const multi={...row,extra_rooms:['second']};
+ events=[{location:'Küche'}];
+ await assert.rejects(google.sync(multi,rooms),/conflict/);
+ events=[];
+ await google.sync(multi,rooms);
+ assert.equal(inserted.location,'Saal, Küche');
+ await google.sync(multi,rooms);
+ assert.equal(writes,2);
+ events=[inserted];inserted=null;
+ await assert.rejects(google.sync({...row,id:crypto.randomUUID(),room_id:'second'},rooms),/conflict/);
+ assert.equal(googleBookings({}),null);
+ console.log('PASS booking ownership, approvals, exclusion, retry, Google adapter and duplicate protection');
+}finally{await db.close()}

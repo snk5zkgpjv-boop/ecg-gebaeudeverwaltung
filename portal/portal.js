@@ -109,6 +109,7 @@ function setupSections(user){
    tile.className='tile';tile.dataset.key=key;
    labelTile(tile,key,title,planned?'Geplant':'');
    if(planned||preview)tile.onclick=()=>explain(title,planned?'Dieser Bereich ist geplant.':'Diese Funktion öffnet sich nach der Anmeldung.');
+   else if(id==='buchungen')tile.href='/portal/buchungen/';
    else if(id==='wochenplan')tile.href='/wochenplan/';
    else if(id==='auslagen'&&key==='finance')tile.href='/finanzen/';
    else if(id==='auslagen-demo'&&key==='finance')tile.href='/finanzen/admin-test-live.html';

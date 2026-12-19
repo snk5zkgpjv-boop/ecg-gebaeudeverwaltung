@@ -146,7 +146,7 @@ function mergeManagedUsers(currentUsers, incomingUsers, profile) {
 
   const current = currentUsers || [];
   const incoming = incomingUsers || current;
-  const protectedIds = new Set(current.filter((user) => ['admin','elder','deacon','financeDeacon'].includes(user.role) || user.permissions?.manageMembers === true || ['staffPastoral','staffBuilding','approvePastoral','approveBuilding'].some(key=>user.permissions?.[key]) || user.id === profile.id).map((user) => user.id));
+  const protectedIds = new Set(current.filter((user) => ['admin','elder','deacon','financeDeacon'].includes(user.role) || user.permissions?.manageMembers === true || ['staffPastoral','staffBuilding','approvePastoral','approveBuilding','approveBookings'].some(key=>user.permissions?.[key]) || user.id === profile.id).map((user) => user.id));
   const allowedPermissions = Object.keys(defaults.coordinator).filter((key) => key !== 'manageUsers' && has(profile, key));
   const limitPermissions = (permissions = {}) => Object.fromEntries(
     Object.keys(defaults.coordinator).map((key) => [key, allowedPermissions.includes(key) && permissions[key] === true]),

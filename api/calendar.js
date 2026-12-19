@@ -1,3 +1,4 @@
+import {attachBookingRooms} from '../lib/booking-rooms.js';
 import {weekPdf,validateWeek} from '../lib/week-pdf.js';
 import publicProgram from '../lib/public-program-handler.js';
 import { neon } from '../lib/db.js';
@@ -186,6 +187,7 @@ export default async function handler(req, res) {
     const roomRows = readOnly || week ? [] : await sql`SELECT data->'rooms' AS rooms FROM app_state WHERE id='main'`;
     const events = readOnly || week ? result.events : attachCalendarRooms(result.events, roomRows[0]?.rooms || []);
 
+    if(!readOnly&&!week)await attachBookingRooms(sql,events,roomRows[0]?.rooms||[]);
     if(week){res.setHeader('Cache-Control','private, no-store');return res.json({events:events.map(({title,start,allDay,cancelled})=>({title,start,allDay,cancelled}))});}
     const syncedAt = new Date().toISOString();
     if(readOnly)return res.status(200).json({ok:true,events:events.map(({id,title,start,end,startDate,endDateExclusive,allDay,cancelled})=>({id,title,start,end,startDate,endDateExclusive,allDay,cancelled})),syncedAt,calendarName});

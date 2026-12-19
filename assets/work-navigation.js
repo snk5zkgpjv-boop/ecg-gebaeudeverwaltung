@@ -24,7 +24,7 @@ async function readAppResponse(url,options={},timeoutMs=12000){
 }
 function workNavigationSections(user){
  return Object.entries(areaSections).filter(([parent])=>['building','administration','events','kitchen'].includes(parent))
-  .map(([parent,[name,items]])=>({parent,name,items:items.filter(([id,,right])=>id!=='wochenplan' && right!=='planned' && sectionAllowed(right,user))}))
+  .map(([parent,[name,items]])=>({parent,name,items:items.filter(([id,,right])=>id!=='buchungen' && id!=='wochenplan' && right!=='planned' && sectionAllowed(right,user))}))
   .filter(group=>group.items.length);
 }
 function workSectionSelector(section){

@@ -1,7 +1,84 @@
 # Projektstand – ECG Gebäudeverwaltungs-App
 
-Stand: 02.12.2026 (Navigation und persönliche Bereichsanordnung mit PR #88 produktiv veröffentlicht).
+Stand: 14.12.2026. Mehrfachauswahl und Google-Kalendereintrag bei Genehmigung produktiv freigeschaltet. Erster echter Schreibvorgang noch offen.
 
+## Testkalender – 14.12.2026
+
+Im separaten Testbetrieb gibt es eine gefilterte Momentaufnahme des Gemeindekalenders für den Zeitraum 13.12.2026 bis 10.01.2027. Nur allgemeine Veranstaltungsbezeichnungen und Zeitgrenzen. Kein laufender Google-Zugriff. Keine Übernahme von Kontakten, Beschreibungen, Orten, externen Kennungen oder privaten Feiern. Keine Änderung der produktiven App. Die Momentaufnahme liegt getrennt von den Musterdaten in training_program der Testdatenbank. Nur über den angemeldeten Kalenderabruf mit vorhandener Kalenderberechtigung und community=1 lesbar. Fehlende Quelle führt zu HTTP 503. Nie automatisch auf Musterdaten umschalten.
+
+Kalender und Wochenplan bieten getrennte Ansichten. PDF mit Testkennzeichnung. Änderungen im Wochenplan betreffen nur die Ausgabe. Erstellung mit python3 -B scripts/training/build.py in ein neues Verzeichnis. Browserprüfung des Kalenderwechsels und des heutigen Wochentags mit scripts/training/calendar-check.mjs bestanden. Veröffentlichter Testbetrieb geprüft. Ohne Sitzung HTTP 401, mit Sitzung elf gefilterte Einträge und PDF erfolgreich abgerufen. Nächster Schritt ist die Entscheidung über einen dauerhaft aktualisierten, gefilterten Lesezugang.
+
+## Zeiterfassung auf einen Blick – 14.12.2026
+
+Produktiv veröffentlicht. Alle 58 Testdateien bestanden, Live-Einstieg und drei Ressourcen bytegleich geprüft. GitHub-Hauptstand weiterhin abweichend. Persönlicher Wochenfortschritt mit Restzeit oder Mehrarbeit, Tages- und Monatssumme sowie Mehrarbeit früherer Wochen direkt beim Öffnen. Abgeschlossene eigene Buchungen in Europe/Berlin, übergreifende Zeiträume anteilig, freiwillige Dienste separat. Anzeige in vollen Minuten, genaue Dauer im Bericht. Frühere Mehrarbeit bleibt vor Abzug von Ausgleich. Kein Eingriff in Buchungen, Rechte oder Datenbankschema.
+
+Timer, Nachtrag, Spracheingabe und Wochenberichte direkt erreichbar. Raum und Tätigkeit vor Timerstart aufklappen. Einzelbuchungen und Freigabe im Bericht aufklappbar. Chromium bei 390 und 1280 Pixeln mit synthetischen Daten geprüft, einschließlich Bericht öffnen und schließen, Timerstart, Summen, freiwilligen Diensten sowie Ausschluss fremder Zeiten. Monatswechsel und bestehende Zeittests bestanden.
+
+## Persönliche Mehrarbeit – 14.12.2026
+
+Die Zeiterfassung vergleicht eigene abgeschlossene Arbeitszeiten mit dem Minijob-Modell von zehn Stunden pro Berliner Kalenderwoche. Anzeige für alle mit persönlicher Zeiterfassung, keine Änderung von Vertragsdaten. Die laufende Woche erscheint separat. Summe der positiven Differenzen ab der ersten vollständigen Woche 2026 (05.01.). Keine Anrechnung freiwilliger Dienste oder freigegebener Fremdzeiten. Kürzere Wochen, frühere Entnahmen und Abwesenheiten werden nicht verrechnet. Die Summe ist kein freigegebener Saldo.
+
+Bestehende Sitzung und Zeitdaten aus GET /api/state, Auswertung und Planungsrechner ausschließlich im Browser. Keine Änderung von Freigaben, Zeitbuchungen oder Datenbankstruktur. Kein Excel- oder Nextcloud-Abgleich. Vor verbindlicher Kontoführung Geltungsbeginn und Anfangsbestände je Person sowie Entnahmen und Abwesenheiten klären.
+
+Produktiv veröffentlicht. 58 von 58 Testdateien bestanden. Live-Modul bytegleich, Einstieg mit neuer Version und Anmeldeschutz geprüft. Zeitberechnung, Trennung der Profile und der Wochen sowie Rechner bei 390 und 1280 Pixeln geprüft. Vergleich der Auswertung mit einer unabhängigen schreibgeschützten Datenbankabfrage erfolgreich. GitHub-Hauptstand weiterhin abweichend.
+
+## Stundenkonto – frühere Testversion vom 14.12.2026
+
+Nur im getrennten Testbetrieb veröffentlicht. Lokale Berechnung aus eigenen abgeschlossenen Testbuchungen je Berliner Kalenderwoche, ohne freiwillige Dienste. Testwert 10 Wochenstunden. Positive Abweichungen abgeschlossener Wochen werden summiert. Keine automatische Verrechnung kürzerer Wochen. Die Vorschau für Freizeitausgleich speichert keine Entnahme und ändert keine Buchungen. Kein Zugriff auf produktive Zeitdaten. Kein Excel- oder Nextcloud-Abgleich.
+
+Bestehende Zeittests und Chromium-Prüfung bei 390 und 1280 Pixeln bestanden. Geprüft wurden persönliche Zuordnung, freiwillige Dienste, verfügbare Minuten und Überziehung. Ausgeliefertes Modul bytegleich geprüft. Vor Produktivbetrieb je Person Geltungsbeginn, Soll, Anfangsbestand, Abwesenheiten und Genehmigung klären. Entnahmen separat speichern. Für den Export Vorlage und Zugriffsrechte prüfen.
+
+## Testzugang – 14.12.2026
+
+Separater Testbetrieb aus dem aktuellen App-Stand mit eigener Herkunft, eigenem Vercel-Projekt und eigenem Neon-Projekt ohne Produktivkopie. Der Link in der Live-Anmeldung wechselt die Herkunft vor der Eingabe. Anmeldung und Änderungen laufen über die gewöhnliche Sitzung und die Testdatenbank. Keine Testrechte im Produktivsystem. Gemeinsames Testprofil mit Adminrechten, Änderungen für alle Teilnehmer sichtbar. Keine echten Daten eintragen. Anmeldedaten außerhalb des Repositorys verwalten.
+
+Für Aktualisierungen scripts/training/build.py mit neuem Ausgabepfad außerhalb des Repositorys ausführen. Nur das Ergebnis im separaten Testprojekt bereitstellen, ausschließlich mit eigener DATABASE_URL. Niemals den Testbuild auf dem Produktivprojekt einsetzen. Die Testversion liest den Übungskalender aus der Testdatenbank und schreibt genehmigte Buchungen dorthin. Nur dort sind eigene Genehmigungen zulässig. Keine Google-, Mail-, Organisations- oder KI-Zugangsdaten. Externe Aktionen entsprechend simuliert oder nicht verfügbar.
+
+Prüfung im veröffentlichten Testbetrieb mit erfolgreicher Anmeldung, gemeinsamer Buchung zweier Räume, Genehmigung und Kontrolle des Testkalenders. Prüftermin und Prüfsitzung entfernt. Einstieg im Browser bei 390 und 1280 Pixeln geprüft. Live-Build mit 58 von 58 Testdateien bestanden. Beide veröffentlichten Anmeldeseiten abgerufen und geprüft. Keine Vollprüfung aller Fachmodule.
+
+## Mehrere Räume pro Buchung – 14.12.2026
+
+Direkt aus lokalem Commit c02f861 auf Vercel produktiv bereitgestellt. Migration scripts/booking-rooms.sql produktiv ausgeführt, Bestand und gültige Ausschlussbedingung geprüft. Das Buchungsformular sendet roomIds an die bestehende sitzungsgeschützte Buchungsroute. Einzelanfragen über room bleiben kompatibel. Ein Zeitraum, eine Entscheidung und eine Nutzungsvereinbarung für die gesamte Auswahl. Die Datenbank sperrt Überschneidungen für jeden Raum gemeinsam. Konflikte beim Reservieren liefern HTTP 409. Bei unbestätigter Google-Antwort bleibt die Reservierung für die erneute Prüfung gesperrt.
+
+Die App schreibt nach Freigabe über den bestehenden Google-Zugang einen Termin mit allen Raumnamen und privaten Raumkennungen. Beim Import ordnet die App bestätigte Buchungen über die exakte Google-Termin-ID zu und berücksichtigt alle Räume bei den Wochenkontrollen. Rollen unverändert. Verbindung eines aktiven Administrators gespeichert, BOOKING_GOOGLE_ENABLED ausschließlich in Produktion aktiviert.
+
+58/58 Testdateien erfolgreich, Kalenderimport und Raumkontrollen nach Erweiterung erneut geprüft. Chromium bei 390 und 1280 Pixeln mit simuliertem Buchungsendpunkt bestanden. Migration zweimal auf synthetischen Altbestand angewandt, Überschneidung und angrenzenden Zeitraum geprüft. Vorschau und Produktion jeweils 58/58 Testdateien erfolgreich. Live-Adresse und vier ausgelieferte Dateien mit dem getesteten Stand abgeglichen. Buchungs- und OAuth-Endpunkt ohne Anmeldung HTTP 401. Keine realen Anfragen entschieden. Nächster Schritt ist die Kontrolle des ersten echten genehmigten Termins mit allen Räumen sowie des Google-OAuth-Veröffentlichungsstatus. GitHub-Hauptstand weiterhin abweichend, vor automatischem Deployment abgleichen.
+
+Die folgenden Abschnitte dokumentieren frühere Zwischenstände.
+
+## Google-Client-ID – 14.12.2026
+
+Nach invalid_client wurde die Client-ID in der Produktionskonfiguration ohne URL-Präfix neu gesetzt. Vorheriger Wert nicht einsehbar. Unveränderte Anwendung neu bereitgestellt, 58/58 Testdateien bestanden. Live-Adresse und Anmeldeschutz geprüft. Die echte Google-Zustimmung ist noch offen. Keine Änderung an Clientschlüssel oder Schreibfreigabe.
+
+## Veröffentlichung Raumbuchungen – 14.12.2026
+
+Direkte Vercel-Bereitstellung aus lokalem Git-Stand f16db1a mit den Anwendungsdateien und Tests, ohne interne Übergabedokumente. Beide additiven SQL-Migrationen produktiv ausgeführt. Spalten und Ausschlussbedingung geprüft. Vorschau und Produktivbuild jeweils 58/58 Testdateien erfolgreich. Live-Portal, Buchungsseite und Module HTTP 200. Buchungs- und OAuth-Route ohne Anmeldung HTTP 401. Keine Echtbuchung. Die Browserprüfung bei 390 und 1280 Pixeln konnte mangels Chromium-Binärdatei nicht laufen.
+
+Der GitHub-Hauptstand enthält diese Änderung noch nicht. Vor der nächsten automatischen Veröffentlichung unbedingt den freigegebenen Code abgleichen. Nächster Schritt ist die Verbindung durch den Administrator in der Live-App. Anschließend den Verbindungsstatus kontrollieren und den Schreibzugriff separat freigeben. Vorher sind Anfragen, Rückfragen und Ablehnungen möglich, keine Bestätigungen. Frühere Entwicklungsstände folgen.
+
+## Google-Autorisierung für Raumbuchungen – 14.12.2026
+
+Stand vor Bereitstellung. Datenbankerweiterungen sind ausschließlich additiv. Die bisherige iCal-Lesefunktion bleibt unverändert. Separate serverseitige Google-Verbindung nur für Buchungen. Die sensible Zielkalender-Variable BOOKING_GOOGLE_CALENDAR_ID und der AES-256-Schlüssel BOOKING_GOOGLE_KEY sind für die Produktionsumgebung vorbereitet. Nicht in Vorschauen übernehmen. Keine Zugangsdaten ins Repository schreiben.
+
+Vor Inbetriebnahme im Google-Cloud-Projekt die Calendar API und einen OAuth-Webclient einrichten. Redirect ist exakt der in lib/booking-oauth.js festgelegte HTTPS-Ursprung mit /api/calendar-event?oauth=callback. BOOKING_GOOGLE_CLIENT_ID und BOOKING_GOOGLE_CLIENT_SECRET serverseitig setzen. Migrationen scripts/booking-migration.sql und scripts/booking-oauth.sql erst nach Freigabe und vor Aktivierung ausführen. Nach Anmeldung als Administrator über das Buchungsportal verbinden. Bei externem OAuth-Testmodus den begrenzten Gültigkeitszeitraum beachten.
+
+POST start mit Sitzungs-, Herkunfts- und Profilprüfung, dann Google-Autorisierung mit PKCE und sitzungsgebundenem State. GET callback prüft den Kalenderzugriff ohne Termine zu schreiben. Der Scope calendar.events ist weiter als der Zielkalender. Die App begrenzt die Zieladresse serverseitig. Offline-Zugang verschlüsselt in eigener Tabelle, ohne Übertragung in den App-Zustand. Nur bei aktivem Adminprofil verwenden. POST disconnect entfernt das gespeicherte Token lokal. Für vollständigen Widerruf auch die Google-Freigabe entfernen. BOOKING_GOOGLE_ENABLED erst nach separater Prüfung aktivieren. Bei Fehler keine endgültige Bestätigung. Zum Abschalten die Schreibfreigabe deaktivieren und neu bereitstellen.
+
+58 von 58 Testdateien erfolgreich. Synthetische Prüfung mit PostgreSQL und simuliertem Google-Dienst bestanden, einschließlich abgewiesenem Leserecht, ungültigem State, verschlüsselter Speicherung, Erneuerung und Trennung. Echte Google-Zustimmung und Ende-zu-Ende-Prüfung stehen aus.
+
+## Raumbuchungen – private Feiern und Hochzeiten, 14.12.2026
+
+Im getrennten Funktionstest veröffentlicht, kein Produktivwechsel. Private Einzelbuchungen erfassen Anlass und Personenanzahl in ecg_bookings.party, ohne Übergabe an Google. Nach Kalenderbestätigung entsteht für Genehmiger mit Kalenderrecht eine vorausgefüllte Eingabemaske. Preisprüfung und explizites Speichern schreiben die bestehende Nutzungsvereinbarung mit Terminbezug in eventUsageAgreements. Bei Hochzeiten gilt die bisherige Kaution. Keine Unterschrift oder Zahlung wird automatisch bestätigt. Bei iCal vor dem Speichern den importierten Termin zuordnen. Die neue Kalenderliste enthält nur bestätigte Buchungen im jeweiligen Sichtbereich. Testumgebung nutzt einen simulierten Kalender und eine eigene Datenbank.
+
+57/57 Testdateien bestanden. Zusätzlich Feldwechsel, UG-Tarif, Druckskript und Auslieferung geprüft. Browserdruck und echter Kalenderabgleich bleiben offen. Vor Freigabe den kompletten Ablauf am Gerät prüfen, auch den Rückweg aus dem PDF. Das separate Druckskript bei Änderungen der Druckvorlage abgleichen.
+
+## Raumbuchungen – erster Teststand
+
+Unter Veranstaltungen führt der neue Eintrag zur Einzelraumanfrage. GET und POST /api/calendar-event?bookings=1 verwenden die vorhandene Sitzung, für Änderungen zusätzlich die Profil-ID. Eigentümer sehen ihre Anfragen, Administratoren und ausdrücklich mit approveBookings Berechtigte prüfen fremde Anfragen. Keine Selbstgenehmigung. PostgreSQL sperrt überschneidende Freigaben. Migration scripts/booking-migration.sql separat vor Aktivierung ausführen. Beim Rückbau Anwendung zurücksetzen und Buchungsdaten erhalten.
+
+Die App prüft bei Genehmigung den Kalender per Dienstkonto und schreibt einen neutralen Termin mit stabiler ID. Unklare Raumzuordnung oder fehlende Bestätigung blockieren den Abschluss. Erneuter Versuch manuell, fehlgeschlagene Reservierungen bleiben gesperrt. Rückmeldung über die Statusanzeige. Kein Mailversand, keine Serien oder Mehrfachräume. Vor dem Einsatz sind Konfliktauflösung und Storno nach Freigabe, Schreibkonfiguration, isolierter Google-Test und Abnahme offen.
+
+57/57 Testdateien erfolgreich einschließlich synthetischer SQL-Tests mit Sitzungen und simulierten Google-Antworten. Getrennter Testhost mit eigener Datenbank und simuliertem Kalender. Kein produktiver Datenbank- oder Kalenderzugriff im Test. Historie folgt.
 
 ## Persönliche Bereichsreihenfolge und Favoriten – 02.12.2026
 
