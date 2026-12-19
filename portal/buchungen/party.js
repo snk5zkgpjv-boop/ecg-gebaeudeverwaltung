@@ -1,4 +1,4 @@
-import {usagePrintHtml} from '/assets/event-usage-print.js';
+import {agreementPdfPanel} from '/assets/agreement-pdf-actions.js';
 
 export function setupParty(form){
  const kind=form.elements.kind,extra=document.getElementById('privateFields');
@@ -15,13 +15,14 @@ export function setupParty(form){
 export function readParty(fields){
  return fields.kind.value==='internal'?undefined:{kind:fields.kind.value,count:fields.count.valueAsNumber,reason:fields.reason.value};
 }
+let activePanel;
 export function showDocument(doc,test){
- const dialog=document.getElementById('viewer'),frame=dialog.querySelector('iframe');
- const html=usagePrintHtml(doc,location.origin+'/assets/ecg-letterhead.jpeg');
- frame.srcdoc=html.replace(/<script>[\s\S]*?<\/script>/,'<script src="/assets/booking-print.js"></script>')
-  .replace('<h1></h1>', '<h1></h1>'+(test?'<b>TEST · NICHT ZUR VERWENDUNG</b>':''));
- dialog.onclose=()=>frame.removeAttribute('srcdoc');
- dialog.showModal();
+ const dialog=document.getElementById('viewer');
+ activePanel?.dispose();
+ const panel=activePanel=agreementPdfPanel(dialog.querySelector('.agreement-pdf-panel'),{isOpen:()=>dialog.open});
+ dialog.onclose=()=>{if(!dialog.open){activePanel?.dispose();activePanel=null;}};
+ if(!dialog.open)dialog.showModal();
+ return panel.show(doc,test);
 }
 export function nextStep(card,item,data,run,open){
  const party=item.party;

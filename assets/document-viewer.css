@@ -6,3 +6,5 @@
 .document-frame{width:100%;flex:1;min-height:0;border:1px solid var(--line);background:white}
 .document-layer [role=status]{margin:0 0 10px;font-size:var(--ecg-meta)}
 @media(max-width:600px){.document-layer{padding:0!important}.document-layer .modal{height:100dvh;max-height:100dvh;border-radius:0;padding:12px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+
+.agreement-pdf-actions:not([hidden]){display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;align-items:center}.agreement-pdf-actions a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}

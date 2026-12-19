@@ -1,6 +1,7 @@
 import { inventoryTasksFor, inventoryReferencesFor, inventoryReferenceHtml, hasInventoryPhotos } from './room-inventory.js';
 import { cleaningLocationFor, cleaningSections, suggestedFee, depositFor, roomKind } from './event-usage-model.js';
-import { escapeHtml as h, usagePrintHtml } from './event-usage-print.js';
+import { escapeHtml as h } from './event-usage-print.js';
+import { agreementPdfPanel } from './agreement-pdf-actions.js';
 window.ecgRoomInventory={tasks:inventoryTasksFor,references:inventoryReferencesFor,html:inventoryReferenceHtml,hasPhotos:hasInventoryPhotos};
 let draft=null, busy=false, openSerial=0;
 const legacyAgreement=window.createEventAgreement;
@@ -47,7 +48,7 @@ window.createEventAgreement=async eventId=>{
   <h3>Gebühren und Kaution</h3><p>Freizeitraum 50 € · Untergeschoss 100 € · Erdgeschoss + Untergeschoss 200 €. Andere Raumkombinationen nach individueller Vereinbarung.</p><p id="eu-suggested"></p><div class="formgrid">${field('eu-fee','Nutzungsgebühr (€)',fee??'','number')}${field('eu-fee-note','Begründung bei abweichender / individueller Gebühr',old?.feeNote||'')}</div><p><b>Kaution separat:</b> <span id="eu-deposit"></span></p>
   <h3>Reinigung und Abnahme</h3><div class="formgrid">${field('eu-cleaning','Standort der gestellten Putzmittel',old?.cleaningLocation||cleaningLocationFor(rooms))}${field('eu-caretaker','Abnahme durch',caretaker)}${field('eu-caretaker-contact','Kontakt für die Abnahme',old?.caretakerContact||(settings.contactLines||[]).find(x=>caretaker&&x.includes(caretaker))||'')}</div>
   <details><summary>Raumabhängige Reinigungsaufgaben prüfen / bearbeiten</summary><p>Bei einer neuen Raumauswahl werden die Aufgaben neu aufgebaut. Regelmäßige Wartungsaufgaben werden nicht übernommen.</p><div class="formgrid" id="eu-tasks"></div></details><div class="field"><label for="eu-notes">Zusätzliche Vereinbarungen</label><textarea id="eu-notes" rows="3">${h(old?.notes||'')}</textarea></div>
-  <p>Unterschriftsfelder sind zum Unterzeichnen vorgesehen. Die Abnahme wird erst nach der tatsächlichen Rückgabe unterschrieben.</p><p id="eu-status" role="status"></p><div class="row wrap"><button class="btn primary" id="eu-save-print">Speichern und PDF / Drucken</button><button class="btn" id="eu-save">Entwurf speichern</button>${old?'<button class="btn" id="eu-print-saved">Gespeicherte Fassung öffnen</button>':''}<button class="btn" id="eu-legacy">Bisherige Küchen-/Kooperationsvereinbarung</button><button class="btn" onclick="closeModal()">Schließen</button></div>`);
+  <p>Unterschriftsfelder sind zum Unterzeichnen vorgesehen. Die Abnahme wird erst nach der tatsächlichen Rückgabe unterschrieben.</p><p id="eu-status" role="status"></p><div class="row wrap"><button class="btn primary" id="eu-save-print">Speichern und PDF / Drucken</button><button class="btn" id="eu-save">Entwurf speichern</button><button type="button" class="btn" id="eu-print-saved" ${old?'':'hidden'}>Gespeicherte Fassung öffnen</button><button class="btn" id="eu-legacy">Bisherige Küchen-/Kooperationsvereinbarung</button><button class="btn" id="eu-close">Schließen</button></div>`);
   regenerateTasks();if(old?.sections)document.getElementById('eu-tasks').innerHTML=tasksHtml(old.sections);
   refreshRules();
   document.getElementById('eu-tasks').addEventListener('input',()=>draft.tasksDirty=true);
@@ -56,25 +57,31 @@ window.createEventAgreement=async eventId=>{
     refreshRules();document.getElementById('eu-fee').value=suggestedFee(selectedRooms())??'';document.getElementById('eu-cleaning').value=cleaningLocationFor(selectedRooms());regenerateTasks();
   });
   document.getElementById('eu-kind').addEventListener('change',refreshRules);
+  document.getElementById('eu-close').onclick=()=>closeModal();
   document.getElementById('eu-save').onclick=()=>saveUsage(false);
   document.getElementById('eu-save-print').onclick=()=>saveUsage(true);
-  if(old)document.getElementById('eu-print-saved').onclick=()=>openPrint(old);
+  document.getElementById('eu-print-saved').onclick=()=>{if(draft?.loaded)openPrint(draft.loaded);};
   document.getElementById('eu-legacy').onclick=()=>legacyAgreement(eventId);
  }catch(err){if(loading.isConnected&&serial===openSerial&&state.currentUserId===owner){closeModal();modal(`<h2>Nutzungsvereinbarung</h2><p role="alert">${h(err.message)}</p><button class="btn" onclick="closeModal()">Schließen</button>`);}}
 };
+function openPdfDialog(){
+ const layer=modal('<h2>Nutzungsvereinbarung – PDF</h2><p>Die gespeicherte Vereinbarung wird als PDF-Datei erstellt.</p><div class="agreement-pdf-panel"></div><button type="button" class="btn" data-agreement-back>← Zurück zur Vereinbarung</button>');
+ const panel=agreementPdfPanel(layer.querySelector('.agreement-pdf-panel'),{isOpen:()=>layer.isConnected});
+ layer.querySelector('[data-agreement-back]').onclick=()=>{if(layer===document.getElementById('modalRoot').lastElementChild)closeModal();};
+ const observer=new MutationObserver(()=>{if(!layer.isConnected){panel.dispose();observer.disconnect();}});
+ observer.observe(document.getElementById('modalRoot'),{childList:true});
+ return {get closed(){return !layer.isConnected;},close(){if(layer===document.getElementById('modalRoot').lastElementChild)closeModal();},show:panel.show};
+}
 function openPrint(doc,tab=null){
  if(tab?.closed)return;
- const w=tab||window.ecgOpenDocumentWindow();if(!w){alert('Bitte Pop-ups für die Druckansicht erlauben.');return;}
- w.document.open();w.document.write(usagePrintHtml(doc,new URL('/assets/ecg-letterhead.jpeg',location.origin).href));w.document.close();
+ return (tab||openPdfDialog()).show(doc);
 }
 async function saveUsage(print){
  if(busy||!draft||!can('manageCalendar')||state.currentUserId!==draft.owner)return;
  const raw=rawForm();if(!raw.roomIds.length||!raw.name||raw.fee===null||!raw.caretaker||!raw.cleaningLocation){document.getElementById('eu-status').textContent='Bitte Räume, Veranstalter, Nutzungsgebühr, Putzmittelstandort und Abnahmeverantwortlichen ausfüllen.';return;}
  const fingerprint=JSON.stringify(raw);
  if(draft.mutation?.fingerprint!==fingerprint)draft.mutation={fingerprint,id:crypto.randomUUID()};
- const current=draft,tab=print?window.ecgOpenDocumentWindow():null;
- if(print&&!tab){document.getElementById('eu-status').textContent='Bitte Pop-ups erlauben oder zuerst den Entwurf speichern.';return;}
- if(tab)tab.document.body.textContent='Vereinbarung wird gespeichert …';
+ const current=draft,tab=print?openPdfDialog():null;
  busy=true;for(const b of document.querySelectorAll('#eu-save,#eu-save-print'))b.disabled=true;
  document.getElementById('eu-status').textContent='Wird auf dem Server gespeichert …';
  try{
@@ -83,8 +90,9 @@ async function saveUsage(print){
   if(state.currentUserId!==current.owner||!can('manageCalendar')||draft!==current){tab?.close();return;}
   if(!body.ok||!body.document||body.document.eventId!==current.eventId)throw new Error('Serverbestätigung fehlt. Bitte erneut speichern.');
   current.expectedVersion=body.document.version;current.loaded=body.document;current.mutation=null;
+  const savedButton=document.getElementById('eu-print-saved');if(savedButton)savedButton.hidden=false;
   const status=document.getElementById('eu-status');if(status)status.textContent='Auf dem Server gespeichert. Beim erneuten Öffnen des Termins wieder verfügbar.';
-  if(print)openPrint(body.document,tab);
+  if(print)await openPrint(body.document,tab);
  }catch(err){tab?.close();if(draft===current&&state.currentUserId===current.owner){const status=document.getElementById('eu-status');if(status)status.textContent=err.message+' Der Entwurf bleibt in diesem geöffneten Formular erhalten.';}}
  finally{busy=false;for(const b of document.querySelectorAll('#eu-save,#eu-save-print'))b.disabled=false;}
 }

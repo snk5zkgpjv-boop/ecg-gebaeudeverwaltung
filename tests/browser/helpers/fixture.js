@@ -16,7 +16,7 @@ export async function browserFixture(){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
  let browser;
- try{browser=await chromium.launch({headless:true});}
+ try{browser=await chromium.launch({headless:true,...(process.env.ECG_BROWSER_PATH?{executablePath:process.env.ECG_BROWSER_PATH}:{})});}
  catch(error){server.close();throw error;}
  return {browser,origin,async close(){await browser.close();await new Promise(resolve=>server.close(resolve));}};
 }

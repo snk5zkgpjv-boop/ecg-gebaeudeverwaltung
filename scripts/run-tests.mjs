@@ -9,7 +9,7 @@ const directory=resolve(root,args[0]||'tests');
 const timeout=Number(args[1]||120000);
 if(!Number.isFinite(timeout)||timeout<1)throw Error('Invalid test timeout');
 // Tests must not inherit database URLs, API credentials or deployment secrets.
-const allowed=['PATH','HOME','TMPDIR','TMP','TEMP','SystemRoot','WINDIR','LANG','LC_ALL','CI','PLAYWRIGHT_BROWSERS_PATH'];
+const allowed=['PATH','HOME','TMPDIR','TMP','TEMP','SystemRoot','WINDIR','LANG','LC_ALL','CI','PLAYWRIGHT_BROWSERS_PATH','ECG_BROWSER_PATH'];
 const env=Object.fromEntries(allowed.filter(key=>process.env[key]!==undefined).map(key=>[key,process.env[key]]));
 env.TZ='UTC';
 const files=readdirSync(directory,{withFileTypes:true}).filter(entry=>entry.isFile()&&entry.name.endsWith('.mjs')).map(entry=>entry.name).sort();

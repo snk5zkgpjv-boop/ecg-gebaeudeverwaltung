@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {PDFDocument} from 'pdf-lib';
+import {buildUsageDocument} from '../../assets/event-usage-model.js';
 import {browserFixture} from './helpers/fixture.js';
 const fixture=await browserFixture();
 try{
@@ -24,6 +26,17 @@ try{
   await page.locator('[name=kind]').selectOption('wedding');
   assert.equal(await page.locator('[name=reason]').inputValue(),'Hochzeit');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  const doc=buildUsageDocument({eventId:'synthetic-event',eventType:'private',roomIds:['room'],name:'Testperson',fee:50,caretaker:'Testperson',cleaningLocation:'Testschrank'}, {rooms:[{id:'room',name:'Freizeitraum',floor:'DG'}],calendarEvents:[{id:'synthetic-event',title:'Testfeier',start:'2026-12-03T12:00:00Z',end:'2026-12-03T16:00:00Z'}]}, {id:'synthetic'});
+  await page.evaluate(async doc=>{const {showDocument}=await import('/portal/buchungen/party.js');await showDocument(doc,true);},doc);
+  const pdf=page.getByRole('link',{name:'PDF speichern'});await pdf.waitFor({timeout:15000});
+  const data=await pdf.evaluate(async x=>Array.from(new Uint8Array(await (await fetch(x.href)).arrayBuffer())));
+  assert.ok((await PDFDocument.load(Uint8Array.from(data))).getPageCount()>=3);
+  const download=page.waitForEvent('download');await pdf.click();assert.match((await download).suggestedFilename(),/^TEST-.*\.pdf$/);
+  await page.getByRole('button',{name:'← Zurück zu den Buchungen'}).click();assert.equal(await page.locator('#viewer').evaluate(d=>d.open),false);
+  // Reopen after close; old blob URL must not be usable.
+  await page.evaluate(async doc=>{const {showDocument}=await import('/portal/buchungen/party.js');await showDocument(doc,true);},doc);
+  await page.getByRole('link',{name:'PDF speichern'}).waitFor({timeout:15000});
+  await page.getByRole('button',{name:'← Zurück zu den Buchungen'}).click();
   assert.deepEqual(errors,[]);
   await page.close();
  }
